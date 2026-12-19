@@ -471,11 +471,10 @@ function vSetup(){
     <div class="tabs" role="radiogroup">${[['online','Online-Rechner'],['eigen','Aus Gewichtstrend']].map(([v,l])=>`<label><input type="radio" name="src" data-f="set" data-k="tdeeSrc" value="${v}"${src===v?' checked':''}>${l}</label>`).join('')}</div>
     <div style="margin-top:12px">${src==='online'?`<label>TDEE aus dem Online-Rechner (kcal)<input type="number" inputmode="numeric" id="s_on" data-f="set" data-k="tdeeOnline" value="${s.tdeeOnline??''}"></label>`:
       `<label>TDEE aus deinem Gewichtstrend (kcal)<input type="number" inputmode="numeric" id="s_own" data-f="set" data-k="tdeeOwn" value="${s.tdeeOwn??''}"></label><p class="small">Wird gesetzt, wenn du unter Gewicht einen Vorschlag übernimmst. Du kannst ihn hier auch von Hand ändern.</p>`}</div></div>
-   <div class="card"><h2>Makro-Split</h2><div class="grid3">
+   <div class="card"><h2>Makro-Split</h2><div class="grid2">
     <label>Protein g/kg<input type="number" inputmode="decimal" step="0.1" id="s_p" data-f="set" data-k="pKg" value="${s.pKg}"></label>
-    <label>Fett g/kg<input type="number" inputmode="decimal" step="0.1" id="s_f" data-f="set" data-k="fKg" value="${s.fKg}"></label>
-    <label>Fett-Minimum g/kg<input type="number" inputmode="decimal" step="0.1" id="s_fm" data-f="set" data-k="fMin" value="${s.fMin}"></label></div>
-    <p class="small">Kohlenhydrate bekommen alle restlichen Kalorien.</p></div>
+    <label>Fett g/kg<input type="number" inputmode="decimal" step="0.1" id="s_f" data-f="set" data-k="fKg" value="${s.fKg}"></label></div>
+    <p class="small">Kohlenhydrate bekommen alle restlichen Kalorien. Unter 0,6 g Fett pro kg gibt das Tool einen Hinweis.</p></div>
    <div class="card"><h2>Konto & Daten</h2><p class="muted" style="margin-top:0">Angemeldet als ${esc(user?.email)}. Deine Daten liegen in deiner Datenbank und sind auf allen Geräten gleich. Zusätzlich wird jede Nacht automatisch gesichert.</p><div class="row"><button class="ghost" data-act="export">Daten exportieren</button><button class="ghost" data-act="logout">Abmelden</button></div></div>`;
 }
 

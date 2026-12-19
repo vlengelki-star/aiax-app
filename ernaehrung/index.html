@@ -438,12 +438,11 @@ function shopTxt(id,a){const i=S.ing[id];if(i.pack>0){const n=Math.ceil(a/i.pack
 function vEinkauf(){
   const {sel,cooks,days,need}=shopData();
   if(!sel.length)return `<div class="card empty"><p class="muted">Hak unter Rezepte an, was du als Nächstes kochen willst. Daraus entsteht hier die Einkaufsliste.</p><button data-act="go" data-id="rezepte">Zu den Rezepten</button></div>`;
-  const by={};Object.keys(need).forEach(id=>{const i=S.ing[id];const c=i.vorrat?'Vorrat prüfen':(i.cat||'Sonstiges');(by[c]=by[c]||[]).push(id)});
-  const order=[...CATS.filter(c=>c!=='Vorrat'),'Sonstiges','Vorrat prüfen'].filter(c=>by[c]);
+  const by={'':Object.keys(need)},order=[''];
   const ch=S.set.checked||{};
   return `<div class="card"><h2>Einkauf</h2><p class="muted" style="margin:0 0 10px">${sel.map(([id,n])=>`${n>1?n+'× ':''}${esc(S.rec[id].name)}`).join(', ')}</p>
    <p class="small" style="margin:0">Frühstück und Snacks zählen so oft, wie du sie unter Rezepte angehakt hast.</p></div>
-   <div class="card shop">${order.map(c=>`<h3>${esc(c)}</h3><ul class="list">${by[c].sort((a,b)=>S.ing[a].name.localeCompare(S.ing[b].name,'de')).map(id=>{const i=S.ing[id],a=need[id];return `<li class="${ch[id]?'done':''}"><input type="checkbox" data-act="chk" data-id="${esc(id)}" ${ch[id]?'checked':''} aria-label="abhaken"><span class="grow">${esc(i.name)}${i.pack>0?`<br><span class="small">benötigt ${amtTxt(i,roundAmt(i,a))}</span>`:''}</span><span class="num"><b>${shopTxt(id,a)}</b></span></li>`}).join('')}</ul>`).join('')}
+   <div class="card shop">${order.map(c=>`<ul class="list">${by[c].sort((a,b)=>S.ing[a].name.localeCompare(S.ing[b].name,'de')).map(id=>{const i=S.ing[id],a=need[id];return `<li class="${ch[id]?'done':''}"><input type="checkbox" data-act="chk" data-id="${esc(id)}" ${ch[id]?'checked':''} aria-label="abhaken"><span class="grow">${esc(i.name)}${i.pack>0?`<br><span class="small">benötigt ${amtTxt(i,roundAmt(i,a))}</span>`:''}</span><span class="num"><b>${shopTxt(id,a)}</b></span></li>`}).join('')}</ul>`).join('')}
    <div class="row" style="margin-top:14px"><button class="ghost" data-act="copyshop">Liste kopieren</button><button class="ghost" data-act="resetshop">Haken zurücksetzen</button></div></div>`;
 }
 
@@ -555,19 +554,17 @@ function editIng(id){
   const c=i.comp||{};
   dlg.innerHTML=`<form method="dialog" id="ingf"><h2>${id?'Zutat bearbeiten':'Neue Zutat'}</h2>
    <label>Name<input name="name" value="${esc(i.name)}" required></label>
-   <div class="grid2"><label>Einheit<select name="unit">${Object.keys(UNITS).map(u=>`<option${i.unit===u?' selected':''}>${u}</option>`).join('')}</select></label>
-   <label>Kategorie<select name="cat">${CATS.map(x=>`<option${i.cat===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
+   <label>Einheit<select name="unit">${Object.keys(UNITS).map(u=>`<option${i.unit===u?' selected':''}>${u}</option>`).join('')}</select></label>
    <p class="small" style="margin:0">Makros pro 100 g bzw. 100 ml, bei Einheit Stk pro Stück.</p>
    <div class="grid3"><label>Protein<input name="p" type="number" inputmode="decimal" step="any" value="${i.p??''}"></label><label>KH<input name="k" type="number" inputmode="decimal" step="any" value="${i.k??''}"></label><label>Fett<input name="f" type="number" inputmode="decimal" step="any" value="${i.f??''}"></label></div>
-   <div class="grid2"><label>Packungsgröße (in Einheit)<input name="pack" type="number" inputmode="decimal" step="any" value="${i.pack??''}" placeholder="optional"></label>
-   <label class="row" style="align-items:center;margin-top:18px;color:var(--ink)"><input type="checkbox" name="vorrat"${i.vorrat?' checked':''} style="flex:none"> Vorrat (Gewürz, Öl …)</label></div>
+   <label>Packungsgröße (in Einheit)<input name="pack" type="number" inputmode="decimal" step="any" value="${i.pack??''}" placeholder="optional"></label>
    <p class="small" style="margin:0">Mengenverhältnis, z. B. Reis: 2,1 ml Wasser pro g</p>
    <div class="grid3"><label>Begleiter<input name="cn" value="${esc(c.name||'')}" placeholder="Wasser"></label><label>Faktor<input name="cf" type="number" inputmode="decimal" step="any" value="${c.factor??''}"></label><label>Einheit<input name="cu" value="${esc(c.unit||'')}" placeholder="ml"></label></div>
    <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" value="cancel" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
   const form=$('#ingf');
   form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;
     const cf=num(F.get('cf'));
-    const d={name,unit:F.get('unit'),cat:F.get('cat'),p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,pack:num(F.get('pack')),vorrat:!!F.get('vorrat'),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
+    const d={name,unit:F.get('unit'),p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,pack:num(F.get('pack')),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
     saveItem('ing',id||uid(),d);dlg.close();render()});
   bindDlg(()=>{const used=Object.values(S.rec).some(r=>(r.items||[]).some(x=>x.ing===id))||[...S.set.breakfast,...S.set.snack].some(x=>x.ing===id);if(used){toast('Wird noch in einem Rezept oder Baustein verwendet');return false}saveItem('ing',id,null);return true});
   dlg.showModal();

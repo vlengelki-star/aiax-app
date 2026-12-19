@@ -287,7 +287,7 @@ function calcMain(r,t){
     free.forEach(x=>{const raw=per>0?Math.max(0,left)/per*(x.sh/sh):0;put(x.it,roundAmt(S.ing[x.it.ing],raw))});
   };
   items.filter(it=>it.role==='fix').forEach(it=>put(it,grams(it)));
-  const ov=num(r.ovP),P=group('P');
+  const P=group('P'),ov=P.length===1&&!isFix(S.ing[P[0].it.ing])?num(r.ovP):null;
   if(ov!=null&&P.length===1)put(P[0].it,ov);else fill('P',()=>t.p-tot.p,'p');
   fill('F',()=>t.f-tot.f,'f');
   fill('K',()=>t.kcal-kc(tot),'kcal');

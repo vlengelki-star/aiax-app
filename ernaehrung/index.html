@@ -281,7 +281,8 @@ function calcMain(r,t){
   const fill=(role,need,key)=>{ // erst Fixmengen, Rest auf skalierbare verteilen
     const g=group(role);if(!g.length)return;
     const free=g.filter(x=>!isFix(S.ing[x.it.ing]));
-    g.filter(x=>isFix(S.ing[x.it.ing])).forEach(x=>{put(x.it,grams(x.it))});
+    const unit=g.filter(x=>isFix(S.ing[x.it.ing])); // Fixmenge auf auto: ganze Einheiten
+    if(unit.length){const left=need(),n0=unit.length+(free.length?1:0);unit.forEach(x=>{const i=S.ing[x.it.ing],v=addM({p:0,k:0,f:0},i,i.fix);const per=key==='kcal'?kc(v):v[key];const n=per>0?Math.max(1,Math.round(Math.max(0,left)/n0/per)):1;put(x.it,n*i.fix)})}
     if(!free.length)return;
     const sh=free.reduce((a,x)=>a+x.sh,0)||1,v={p:0,k:0,f:0};free.forEach(x=>addM(v,S.ing[x.it.ing],x.sh/sh));
     const per=key==='kcal'?kc(v):v[key];const left=need();
@@ -378,7 +379,7 @@ function vRezepte(){
     let body='',head='';
     if(main){
       head=`<div class="small">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>esc(S.ing[it.ing].name)).join(' · ')}</div>`;
-      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const g=grams(it),n=isFix(i)?(num(it.amt)||1):0;const ro=mealOf(r)==='haupt'?roleOf(it):'fix';const how=ro==='fix'||isFix(i)?(n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+amtTxt(i,g):'wird berechnet';return `<li><span class="role ${ro}">${ROLES[ro]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>`;
+      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const g=grams(it),n=isFix(i)?(num(it.amt)||1):0;const ro=mealOf(r)==='haupt'?roleOf(it):'fix';const how=ro!=='fix'?'wird berechnet':ro==='fix'||isFix(i)?(n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+amtTxt(i,g):'wird berechnet';return `<li><span class="role ${ro}">${ROLES[ro]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>`;
     }else{const c=simpleCalc(r),m=c.tot;
       head=`<div class="small">${fmt(m.kcal)} kcal · ${fmt(m.p)} P · ${fmt(m.k)} KH · ${fmt(m.f)} F</div>`;
       body=`<ul class="list items">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>`}
@@ -560,7 +561,7 @@ function editRec(id){
   r.meal=mealOf(r);
   if(!r.items.length)r.items=r.meal==='haupt'?[{ing:'',role:'auto',amt:null},{ing:'',role:'auto',amt:null},{ing:'',role:'auto',amt:null}]:[{ing:'',role:'fix',amt:null},{ing:'',role:'fix',amt:null}];
   const hint=()=>r.meal==='haupt'?'Zutaten für eine Mahlzeit. <b>Protein</b>, <b>Fett</b> und <b>KH</b> rechnet der Plan aus (Zutaten mit Fixmenge bleiben fest). Bei <b>fix</b> trägst du die Menge ein.':'Zutaten für 1 Portion mit festen Mengen.';
-  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(EROLES).map(([k,l])=>`<option value="${k}"${(it.role==='fix'?'fix':'auto')===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.role==='fix'||isFix(S.ing[it.ing])?(it.amt??''):''}" placeholder="${isFix(S.ing[it.ing])?'Anzahl':it.role==='fix'?'g':'–'}" ${it.role==='fix'||isFix(S.ing[it.ing])?'':'disabled'} aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
+  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(EROLES).map(([k,l])=>`<option value="${k}"${(it.role==='fix'?'fix':'auto')===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.role==='fix'?(it.amt??''):''}" placeholder="${it.role!=='fix'?'–':isFix(S.ing[it.ing])?'Anzahl':'g'}" ${it.role==='fix'?'':'disabled'} aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
     :`<div class="erow b"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${isFix(S.ing[it.ing])?'Anzahl':unitL(S.ing[it.ing])}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`).join('');
   dlg.innerHTML=`<form method="dialog" id="recf"><h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
    <div class="grid2"><label>Name<input name="name" value="${esc(r.name)}" required></label>

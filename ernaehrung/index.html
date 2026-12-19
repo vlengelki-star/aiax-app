@@ -270,7 +270,6 @@ const isFix=i=>i&&i.fix>0&&i.unit!=='Stk';
 const grams=it=>{const i=S.ing[it.ing];return isFix(i)?(num(it.amt)||1)*i.fix:(it.amt||0)};
 function fixM(r){return blockM((r.items||[]).map(it=>({ing:it.ing,amt:grams(it)})))}
 const SLOTS=[['f','Frühstück','fruehstueck'],['m','Mittag','haupt'],['s','Snack','snack'],['a','Abend','haupt']];
-const FRAME={kmin:450,kmax:650,pmin:40,kmax2:50};
 function roundAmt(ing,a){if(ing?.unit==='Stk')return Math.round(a*2)/2;return a<50?Math.round(a):Math.round(a/5)*5}
 function simpleCalc(r){const out=(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>({it,ing:S.ing[it.ing],a:grams(it)}));const tot={p:0,k:0,f:0};out.forEach(o=>addM(tot,o.ing,o.a));tot.kcal=kc(tot);return {out,tot}}
 // Hauptgericht: Protein (Fixmenge oder skaliert) -> Fett nur ergänzen, wenn offen -> KH füllen Rest-kcal
@@ -307,7 +306,6 @@ function dayCalc(date){
   tot.kcal=kc(tot);
   return {T,res,tot,meal};
 }
-function frameMsg(m){const a=[];if(m.kcal<FRAME.kmin)a.push(`wenig kcal (${fmt(m.kcal)}, Rahmen ab ${FRAME.kmin})`);if(m.kcal>FRAME.kmax)a.push(`viele kcal (${fmt(m.kcal)}, Rahmen bis ${FRAME.kmax})`);if(m.p<FRAME.pmin)a.push(`wenig Protein (${fmt(m.p)} g, Rahmen ab ${FRAME.pmin} g)`);if(m.k>FRAME.kmax2)a.push(`viele KH (${fmt(m.k)} g, Rahmen bis ${FRAME.kmax2} g)`);return a}
 
 /* ---------- Startdaten ---------- */
 function seed(){
@@ -383,8 +381,7 @@ function vRezepte(){
       body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const g=grams(it),n=isFix(i)?(num(it.amt)||1):0;const ro=mealOf(r)==='haupt'?roleOf(it):'fix';const how=ro==='fix'||isFix(i)?(n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+amtTxt(i,g):'wird berechnet';return `<li><span class="role ${ro}">${ROLES[ro]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>`;
     }else{const c=simpleCalc(r),m=c.tot;
       head=`<div class="small">${fmt(m.kcal)} kcal · ${fmt(m.p)} P · ${fmt(m.k)} KH · ${fmt(m.f)} F</div>`;
-      const fm=rtab==='fruehstueck'?frameMsg(m):[];
-      body=`<ul class="list items">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>${rtab==='fruehstueck'?`<p class="small ${fm.length?'warn':''}" style="margin:8px 0 0">${fm.length?'Außerhalb des Rahmens: '+fm.join(', '):'Liegt im Frühstücks-Rahmen.'}</p>`:''}`}
+      body=`<ul class="list items">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>`}
     return `<div class="card rec"><details data-id="${esc(id)}"${openRec.has(id)?' open':''}><summary class="rhead"><div class="grow"><h3>${esc(r.name)}</h3>${head}</div></summary><div class="rbody">${body}
       ${r.notes?`<div class="instr">${esc(r.notes)}</div>`:''}
       <p style="margin:12px 0 0"><button class="ghost mini" data-act="editrec" data-id="${esc(id)}">Bearbeiten</button></p></div></details></div>`}).join('')||`<div class="card empty muted">Noch nichts angelegt.</div>`;
@@ -408,7 +405,6 @@ function vPlan(){
     if(c){
       body=`<ul class="list items" style="margin-top:6px">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}${o.ing.comp&&o.ing.comp.factor&&o.a?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>
        <div class="small" style="margin-top:6px">${fmt(c.tot.kcal)} kcal · ${fmt(c.tot.p)} P · ${fmt(c.tot.k)} KH · ${fmt(c.tot.f)} F</div>`;
-      if(k==='f'){const fm=frameMsg(c.tot);body+=fm.length?`<p class="small warn" style="margin:4px 0 0">Außerhalb des Rahmens: ${fm.join(', ')}</p>`:''}
       if(kind==='haupt'){const pIt=c.out.find(o=>roleOf(o.it)==='P');
         if(c.over)body+=`<p class="small warn" style="margin:4px 0 0">Schon ohne KH über dem Ziel dieser Mahlzeit (${fmt(C.meal.kcal)} kcal).</p>`;
         if(pIt&&!(pIt.ing.fix>0))body+=`<div class="row" style="margin-top:8px;align-items:flex-end"><label style="flex:1 1 160px">Protein-Menge selbst festlegen (${unitL(pIt.ing)})<input type="number" inputmode="decimal" id="ov_${esc(rid)}_${k}" data-f="ov" data-id="${esc(rid)}" value="${S.rec[rid].ovP??''}" placeholder="automatisch"></label>${c.overridden?`<button type="button" class="chip" data-act="ovclear" data-id="${esc(rid)}">Zurück auf automatisch</button>`:''}</div>`;

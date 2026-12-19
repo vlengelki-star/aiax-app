@@ -52,8 +52,8 @@ button.mini{min-height:36px;padding:0 10px;font-size:14px}
 button.x{min-height:36px;min-width:36px;padding:0;background:transparent;color:var(--mid);border-color:transparent;font-size:20px}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accd);color:var(--accd);background:transparent;border-radius:99px;min-height:32px;padding:0 10px;font-size:13px}
-nav{position:fixed;left:0;right:0;bottom:0;background:#000;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav a{color:#999;text-decoration:none;text-align:center;font-size:12px;padding:10px 0 12px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#000;display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{color:#999;text-decoration:none;text-align:center;font-size:11px;padding:10px 0 12px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav a svg{width:22px;height:22px}
 nav a.on{color:#fff}
 nav a.on svg{color:var(--acc)}
@@ -153,6 +153,7 @@ dialog form{padding:16px;display:grid;gap:12px}
 <main class="wrap" id="view"><div class="card empty muted">Daten werden geladen …</div></main>
 <nav id="nav">
   <a href="#heute" data-t="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Gewicht</a>
+  <a href="#plan" data-t="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a>
   <a href="#rezepte" data-t="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>Rezepte</a>
   <a href="#einkauf" data-t="einkauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Einkauf</a>
   <a href="#zutaten" data-t="zutaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Zutaten</a>
@@ -182,8 +183,8 @@ const CATS=['Fleisch & Fisch','Kühlregal','Obst & Gemüse','Trocken','Tiefkühl
 const UNITS={g:'g',ml:'ml',Stk:'Stk'};
 
 const DEF={startWeight:null,tdeeSrc:'online',tdeeOnline:2862,tdeeOwn:null,goal:'cut',delta:null,deficit:500,pKg:2,fKg:0.8,fMin:0.6,sex:'m',age:null,height:null,act:1.55,breakfast:[],snack:[],sel:{},days:null,checked:{}};
-const S={set:structuredClone(DEF),w:{},ing:{},rec:{}};
-let tab=(location.hash||'#heute').slice(1);if(!['heute','rezepte','einkauf','zutaten','setup'].includes(tab))tab='heute';
+const S={set:structuredClone(DEF),w:{},ing:{},rec:{},plan:{}};
+let tab=(location.hash||'#heute').slice(1);if(!['heute','plan','rezepte','einkauf','zutaten','setup'].includes(tab))tab='heute';
 let mode='load',setDirty=false,pendingRender=false;
 
 /* ---------- Speicher (Supabase) ---------- */
@@ -191,9 +192,9 @@ const CFG=window.AIAX_CONFIG||{};
 const sb=window.supabase&&CFG.url&&CFG.key?window.supabase.createClient(CFG.url,CFG.key):null;
 let user=null;
 const LS='aiax-ernaehrung-cache-v1';
-const COLL={w:'weights',ing:'ings',rec:'recs'};
-function cacheSave(){try{localStorage.setItem(LS,JSON.stringify({uid:user?.id,set:S.set,w:S.w,ing:S.ing,rec:S.rec}))}catch(e){}}
-function cacheLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.uid===user?.id){S.set={...DEF,...o.set};S.w=o.w||{};S.ing=o.ing||{};S.rec=o.rec||{};return true}}catch(e){}return false}
+const COLL={w:'weights',ing:'ings',rec:'recs',plan:'days'};
+function cacheSave(){try{localStorage.setItem(LS,JSON.stringify({uid:user?.id,set:S.set,w:S.w,ing:S.ing,rec:S.rec,plan:S.plan}))}catch(e){}}
+function cacheLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.uid===user?.id){S.set={...DEF,...o.set};S.w=o.w||{};S.ing=o.ing||{};S.rec=o.rec||{};S.plan=o.plan||{};return true}}catch(e){}return false}
 const queue={};let inflight=0;
 function write(coll,id,data){
   const key=coll+'/'+id,q=queue[key]||Promise.resolve();inflight++;
@@ -217,9 +218,9 @@ async function loadAll(){
   const rows=[];let from=0;
   for(;;){const r=await sb.from('docs').select('coll,id,data').eq('user_id',user.id).range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
   if(inflight||setDirty)return;
-  const N={w:{},ing:{},rec:{}};let set=null;
+  const N={w:{},ing:{},rec:{},plan:{}};let set=null;
   rows.forEach(x=>{if(x.coll==='settings'&&x.id==='main')set=x.data;else{const k=Object.keys(COLL).find(k=>COLL[k]===x.coll);if(k)N[k][x.id]=x.data}});
-  S.set={...DEF,...(set||{})};S.w=N.w;S.ing=N.ing;S.rec=N.rec;cacheSave();
+  S.set={...DEF,...(set||{})};S.w=N.w;S.ing=N.ing;S.rec=N.rec;S.plan=N.plan;cacheSave();
 }
 function migrate(){
   const has=k=>Object.values(S.rec).some(r=>mealOf(r)===k);let ch=false;
@@ -232,7 +233,7 @@ function migrate(){
   if(ch)saveSet();
 }
 function exportData(){
-  const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),einstellungen:S.set,gewichte:S.w,zutaten:S.ing,rezepte:S.rec},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),einstellungen:S.set,gewichte:S.w,zutaten:S.ing,rezepte:S.rec,tagesplan:S.plan},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aiax-ernaehrung-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
 
@@ -264,82 +265,69 @@ function pu(ing){if(!ing)return {p:0,k:0,f:0};const b=ing.unit==='Stk'?1:100;ret
 function addM(a,ing,amt){const u=pu(ing);a.p+=u.p*amt;a.k+=u.k*amt;a.f+=u.f*amt;return a}
 function blockM(list){const m={p:0,k:0,f:0};(list||[]).forEach(r=>{const i=S.ing[r.ing];if(i&&r.amt)addM(m,i,r.amt)});m.kcal=kc(m);return m}
 function fixM(r){return blockM((r.items||[]).map(it=>({ing:it.ing,amt:it.amt})))}
-function mealAvg(kind){
-  const all=Object.entries(S.rec).filter(([,r])=>mealOf(r)===kind);
-  let sel=all.filter(([id])=>(S.set.sel[id]||0)>0).map(([id,r])=>[r,S.set.sel[id]]);
-  if(!sel.length)sel=all.map(([,r])=>[r,1]);
-  const m={p:0,k:0,f:0};let n=0;sel.forEach(([r,c])=>{const x=fixM(r);m.p+=x.p*c;m.k+=x.k*c;m.f+=x.f*c;n+=c});
-  if(n){m.p/=n;m.k/=n;m.f/=n}m.kcal=kc(m);
-  return {m,names:sel.map(([r])=>r.name),n:all.length};
-}
+const SLOTS=[['f','Frühstück','fruehstueck'],['m','Mittag','haupt'],['s','Snack','snack'],['a','Abend','haupt']];
+const FRAME={kmin:450,kmax:650,pmin:40,kmax2:50};
 function roundAmt(ing,a){if(ing?.unit==='Stk')return Math.round(a*2)/2;return a<50?Math.round(a):Math.round(a/5)*5}
-function solve3(A,b){ // Gauss
-  const n=b.length,M=A.map((r,i)=>[...r,b[i]]);
-  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-9)return null;
-    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
-  return M.map((r,i)=>r[n]/r[i]);
-}
-function calcRecipe(r){
-  const T=targets();if(!T)return null;
-  const fx={p:0,k:0,f:0};[mealAvg('fruehstueck').m,mealAvg('snack').m].forEach(m=>{fx.p+=m.p;fx.k+=m.k;fx.f+=m.f});
-  const goal={p:T.p-fx.p,f:T.f-fx.f,kcal:T.kcal-kc(fx)};
+function simpleCalc(r){const out=(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>({it,ing:S.ing[it.ing],a:it.amt||0}));const tot={p:0,k:0,f:0};out.forEach(o=>addM(tot,o.ing,o.a));tot.kcal=kc(tot);return {out,tot}}
+// Hauptgericht: Protein (Fixmenge oder skaliert) -> Fett nur ergänzen, wenn offen -> KH füllen Rest-kcal
+function calcMain(r,t){
   const items=(r.items||[]).filter(it=>S.ing[it.ing]);
-  const base={p:0,k:0,f:0};items.filter(it=>it.role==='fix').forEach(it=>addM(base,S.ing[it.ing],it.amt||0));
-  const G={};
-  for(const role of ['P','K','F']){const its=items.filter(it=>it.role===role);if(!its.length)continue;
-    const tot=its.reduce((s,it)=>s+(it.amt||0),0);const sh=its.map(it=>tot>0?(it.amt||0)/tot:1/its.length);
-    const v={p:0,k:0,f:0};its.forEach((it,i)=>addM(v,S.ing[it.ing],sh[i]));G[role]={its,sh,v,x:null}}
-  const ov=G.P?num(r.ovP):null;if(ov!=null){G.P.x=ov;G.P.fixed=true}
-  const zero=new Set();
-  for(let iter=0;iter<4;iter++){
-    const known={...base};for(const k in G){const g=G[k];if(g.fixed||zero.has(k)){const x=zero.has(k)?0:g.x;known.p+=g.v.p*x;known.k+=g.v.k*x;known.f+=g.v.f*x}}
-    const U=['P','K','F'].filter(k=>G[k]&&!G[k].fixed&&!zero.has(k));
-    if(!U.length)break;
-    const eq=[];if(U.includes('P'))eq.push('p');if(U.includes('K')||U.includes('F'))eq.push('kcal');if(U.includes('K')&&U.includes('F'))eq.push('f');
-    const coef=(g,e)=>e==='kcal'?kc(g.v):g.v[e];
-    const rhs=e=>e==='kcal'?goal.kcal-kc(known):e==='p'?goal.p-known.p:goal.f-known.f;
-    const A=eq.map(e=>U.map(k=>coef(G[k],e))),b=eq.map(rhs);
-    const x=solve3(A,b);if(!x)break;
-    let neg=null;U.forEach((k,i)=>{G[k].x=x[i];if(x[i]<0&&(neg==null||x[i]<G[neg].x))neg=k});
-    if(neg==null)break;zero.add(neg);G[neg].x=0;
-  }
-  const out=[],tot={p:0,k:0,f:0};
-  items.forEach(it=>{
-    const ing=S.ing[it.ing];let a;
-    if(it.role==='fix')a=it.amt||0;else{const g=G[it.role];const i=g.its.indexOf(it);a=Math.max(0,(g.x||0)*g.sh[i]);a=g.fixed&&g.its.length===1?ov:roundAmt(ing,a)}
-    addM(tot,ing,a);out.push({it,ing,a});
-  });
+  const amt=new Map(),tot={p:0,k:0,f:0};
+  const put=(it,a)=>{a=Math.max(0,a);amt.set(it,a);addM(tot,S.ing[it.ing],a)};
+  const group=role=>{const its=items.filter(it=>it.role===role);const sum=its.reduce((x,it)=>x+(it.amt||0),0);return its.map(it=>({it,sh:sum>0?(it.amt||0)/sum:1/its.length}))};
+  const fill=(role,need,key)=>{ // erst Fixmengen, Rest auf skalierbare verteilen
+    const g=group(role);if(!g.length)return;
+    const free=g.filter(x=>!(S.ing[x.it.ing].fix>0));
+    g.filter(x=>S.ing[x.it.ing].fix>0).forEach(x=>{put(x.it,S.ing[x.it.ing].fix)});
+    if(!free.length)return;
+    const sh=free.reduce((a,x)=>a+x.sh,0)||1,v={p:0,k:0,f:0};free.forEach(x=>addM(v,S.ing[x.it.ing],x.sh/sh));
+    const per=key==='kcal'?kc(v):v[key];const left=need();
+    free.forEach(x=>{const raw=per>0?Math.max(0,left)/per*(x.sh/sh):0;put(x.it,roundAmt(S.ing[x.it.ing],raw))});
+  };
+  items.filter(it=>it.role==='fix').forEach(it=>put(it,it.amt||0));
+  const ov=num(r.ovP),P=group('P');
+  if(ov!=null&&P.length===1)put(P[0].it,ov);else fill('P',()=>t.p-tot.p,'p');
+  fill('F',()=>t.f-tot.f,'f');
+  fill('K',()=>t.kcal-kc(tot),'kcal');
   tot.kcal=kc(tot);
-  const day={p:fx.p+tot.p,k:fx.k+tot.k,f:fx.f+tot.f};day.kcal=kc(day);
-  let pack=null;
-  if(G.P&&G.P.its.length===1){const it=G.P.its[0],ing=S.ing[it.ing],o=out.find(o=>o.it===it);
-    if(ing.pack>0&&o){const n=Math.max(1,Math.round(o.a/ing.pack)),s=n*ing.pack;if(Math.abs(s-o.a)/o.a>0.02)pack={s,n,unit:ing.unit}}}
-  return {out,tot,day,T,pack,overridden:ov!=null,zeroK:zero.has('K')};
+  const out=items.map(it=>({it,ing:S.ing[it.ing],a:amt.get(it)??0}));
+  return {out,tot,overridden:ov!=null&&P.length===1,over:tot.kcal>t.kcal+50};
 }
+function dayCalc(date){
+  const T=targets();if(!T)return null;
+  const d=S.plan[date]||{},res={},tot={p:0,k:0,f:0};
+  ['f','s'].forEach(k=>{const r=S.rec[d[k]];if(r){res[k]=simpleCalc(r);['p','k','f'].forEach(x=>tot[x]+=res[k].tot[x])}});
+  const rest={p:T.p-tot.p,k:T.k-tot.k,f:T.f-tot.f};rest.kcal=T.kcal-kc(tot);
+  const meal={p:rest.p/2,k:rest.k/2,f:rest.f/2,kcal:rest.kcal/2};
+  ['m','a'].forEach(k=>{const r=S.rec[d[k]];if(r){res[k]=calcMain(r,meal);['p','k','f'].forEach(x=>tot[x]+=res[k].tot[x])}});
+  tot.kcal=kc(tot);
+  return {T,res,tot,meal};
+}
+function frameMsg(m){const a=[];if(m.kcal<FRAME.kmin)a.push(`wenig kcal (${fmt(m.kcal)}, Rahmen ab ${FRAME.kmin})`);if(m.kcal>FRAME.kmax)a.push(`viele kcal (${fmt(m.kcal)}, Rahmen bis ${FRAME.kmax})`);if(m.p<FRAME.pmin)a.push(`wenig Protein (${fmt(m.p)} g, Rahmen ab ${FRAME.pmin} g)`);if(m.k>FRAME.kmax2)a.push(`viele KH (${fmt(m.k)} g, Rahmen bis ${FRAME.kmax2} g)`);return a}
 
 /* ---------- Startdaten ---------- */
 function seed(){
   const I=[
-    ['haehnchen','Hähnchenbrust',  'g',23.5,0,1.5,600,'Fleisch & Fisch',false],
-    ['reis','Parboiled-Reis (trocken)','g',7.5,77,0.8,1000,'Trocken',false,{name:'Wasser',factor:2.1,unit:'ml'}],
-    ['brokkoli','TK-Brokkoli',     'g',3,2.7,0.4,1000,'Tiefkühl',false],
+    ['haehnchen','Hähnchenbrust',  'g',23.5,0,1.5,300,'Fleisch & Fisch',false],
+    ['reis','Parboiled-Reis (trocken)','g',7.5,77,0.8,null,'Trocken',false,{name:'Wasser',factor:2.1,unit:'ml'}],
+    ['brokkoli','TK-Brokkoli',     'g',3,2.7,0.4,null,'Tiefkühl',false],
     ['oel','Rapsöl',               'g',0,0,100,null,'Vorrat',true],
-    ['lachs','TK-Wildlachs',       'g',21,0,6,500,'Tiefkühl',false],
-    ['pasta','Pasta (trocken)',    'g',12.5,71,1.5,500,'Trocken',false],
-    ['frischkaese','Frischkäse leicht','g',10,4,5,200,'Kühlregal',false],
-    ['gnocchi','Gnocchi (Kühlregal)','g',4,32,0.3,400,'Kühlregal',false],
-    ['tomaten','Kirschtomaten',    'g',0.9,2.7,0.2,250,'Obst & Gemüse',false],
-    ['mozzarella','Mozzarella light','g',19,1,9,125,'Kühlregal',false],
-    ['ei','Ei (M)',                'Stk',7.5,0.4,6,10,'Kühlregal',false],
+    ['lachs','TK-Wildlachs',       'g',21,0,6,null,'Tiefkühl',false],
+    ['pasta','Pasta (trocken)',    'g',12.5,71,1.5,null,'Trocken',false],
+    ['frischkaese','Frischkäse leicht','g',10,4,5,null,'Kühlregal',false],
+    ['gnocchi','Gnocchi (Kühlregal)','g',4,32,0.3,null,'Kühlregal',false],
+    ['tomaten','Kirschtomaten',    'g',0.9,2.7,0.2,null,'Obst & Gemüse',false],
+    ['mozzarella','Mozzarella light','g',19,1,9,null,'Kühlregal',false],
+    ['ei','Ei (M)',                'Stk',7.5,0.4,6,null,'Kühlregal',false],
     ['brot','Vollkornbrot (Scheibe)','Stk',3.5,17,1,null,'Trocken',false],
     ['whey','Clear Whey (Scoop)',  'Stk',20,1,0,null,'Vorrat',true],
     ['banane','Banane',            'Stk',1.2,23,0.4,null,'Obst & Gemüse',false],
   ];
-  I.forEach(([id,name,unit,p,k,f,pack,cat,vorrat,comp])=>saveItem('ing',id,{name,unit,p,k,f,pack,cat,vorrat,comp:comp||null}));
+  I.forEach(([id,name,unit,p,k,f,fix,cat,vorrat,comp])=>saveItem('ing',id,{name,unit,p,k,f,fix,comp:comp||null}));
   const R=[
-    ['r_a','Hähnchen, Reis, Brokkoli',[['haehnchen','P',500],['reis','K',150],['brokkoli','fix',400],['oel','fix',15]],'Ninja Combi, Combi Meals.\n1. Reis und Wasser unten ins Combi-Blech.\n2. Hähnchen und Brokkoli mit Öl und Gewürzen (Salz, Pfeffer, Paprika) auf den Rost oben. Optional 2–3 EL Salsa aufs Hähnchen.\n3. 200 °C, 18 Min. Ist der Reis noch feucht, 2–3 Min offen stehen lassen.'],
-    ['r_b','Lachs-Pasta mit Zitrone',[['lachs','P',375],['pasta','K',200],['brokkoli','fix',300],['frischkaese','fix',100],['oel','fix',5]],'Ninja Combi, Combi Meals.\n1. Pasta und Wasser unten, Lachs (gefroren) und Brokkoli mit Öl und Gewürzen oben.\n2. 175 °C, ca. 15 Min.\n3. Frischkäse, Knoblauch und Saft einer halben Zitrone unter die Pasta rühren, Lachs zerpflücken und drübergeben.'],
-    ['r_c','Hähnchen-Gnocchi vom Blech',[['haehnchen','P',500],['gnocchi','K',400],['tomaten','fix',200],['mozzarella','fix',125],['oel','fix',10]],'Ninja Combi, Combi Crisp.\n1. Gnocchi, Hähnchenwürfel und Tomaten mit Öl, Salz, Oregano und Knoblauch aufs Blech.\n2. Ca. 200 °C, 15–18 Min, einmal durchmischen.\n3. Mozzarella zerrupfen und in den letzten 3 Minuten drübergeben.'],
+    ['r_a','Hähnchen, Reis, Brokkoli',[['haehnchen','P',1],['reis','K',1],['brokkoli','fix',200],['oel','F',1]],'Ninja Combi, Combi Meals.\n1. Reis und Wasser unten ins Combi-Blech.\n2. Hähnchen und Brokkoli mit Öl und Gewürzen (Salz, Pfeffer, Paprika) auf den Rost oben. Optional 2–3 EL Salsa aufs Hähnchen.\n3. 200 °C, 18 Min. Ist der Reis noch feucht, 2–3 Min offen stehen lassen.'],
+    ['r_b','Lachs-Pasta mit Zitrone',[['lachs','P',1],['pasta','K',1],['brokkoli','fix',150],['frischkaese','fix',50],['oel','F',1]],'Ninja Combi, Combi Meals.\n1. Pasta und Wasser unten, Lachs (gefroren) und Brokkoli mit Öl und Gewürzen oben.\n2. 175 °C, ca. 15 Min.\n3. Frischkäse, Knoblauch und Saft einer halben Zitrone unter die Pasta rühren, Lachs zerpflücken und drübergeben.'],
+    ['r_c','Hähnchen-Gnocchi vom Blech',[['haehnchen','P',1],['gnocchi','K',1],['tomaten','fix',100],['mozzarella','fix',60],['oel','F',1]],'Ninja Combi, Combi Crisp.\n1. Gnocchi, Hähnchenwürfel und Tomaten mit Öl, Salz, Oregano und Knoblauch aufs Blech.\n2. Ca. 200 °C, 15–18 Min, einmal durchmischen.\n3. Mozzarella zerrupfen und in den letzten 3 Minuten drübergeben.'],
   ];
   R.forEach(([id,name,its,notes])=>saveItem('rec',id,{name,notes,items:its.map(([ing,role,amt])=>({ing,role,amt})),ovP:null}));
   saveItem('rec','f_eier',{name:'Eier-Prep mit Vollkornbrot',meal:'fruehstueck',notes:'15 Eier mit Salz und Pfeffer verquirlen, ins gefettete Combi-Blech geben.\nBake bei ca. 170 °C, 15–20 Min, bis die Mitte fest ist. In 3 Stücke schneiden, das reicht für 3 Tage.',items:[{ing:'ei',role:'fix',amt:5},{ing:'brot',role:'fix',amt:3}],ovP:null});
@@ -374,81 +362,80 @@ function vHeute(){
     <p class="muted">Daraus geschätzter Verbrauch: <b>${fmt(A.est)} kcal</b> (aktuell angesetzt: ${fmt(tdee())} kcal).</p>
     ${Math.abs(A.est-tdee())>=50?`<button data-act="adopt" data-v="${A.est}">${fmt(A.est)} kcal als TDEE übernehmen</button>`:'<p class="small">Passt, keine Anpassung nötig.</p>'}`}
   h+=`</div>`;
-  if(T){const B=mealAvg('fruehstueck'),Sn=mealAvg('snack'),b=B.m,s=Sn.m,rest={kcal:T.kcal-b.kcal-s.kcal,p:T.p-b.p-s.p,k:T.k-b.k-s.k,f:T.f-b.f-s.f};
-    h+=`<div class="card"><h2>Tagesaufteilung</h2><ul class="list">
-     <li><span class="grow">Frühstück${B.names.length>1?' (Ø)':''}<br><span class="small">${esc(B.names.join(', ')||'noch keins angelegt')}</span></span><span class="num small">${fmt(b.kcal)} kcal · ${fmt(b.p)} P</span></li>
-     <li><span class="grow">Snack${Sn.names.length>1?' (Ø)':''}<br><span class="small">${esc(Sn.names.join(', ')||'noch keiner angelegt')}</span></span><span class="num small">${fmt(s.kcal)} kcal · ${fmt(s.p)} P</span></li>
-     <li><span class="grow"><b>Mittag + Abend</b><br><span class="small">1 Rezept = beide Mahlzeiten</span></span><span class="num small"><b>${fmt(rest.kcal)} kcal</b> · ${fmt(rest.p)} P · ${fmt(rest.k)} KH · ${fmt(rest.f)} F</span></li></ul>
-     <p class="small" style="margin:8px 0 0">Fett-Minimum ${fmt(T.fMin)} g/Tag (${fmt(S.set.fMin,1)} g/kg).</p></div>`}
   return h;
 }
 
 function vRezepte(){
   const R=Object.entries(S.rec).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
-  const T=targets();
-  let h='';
-  if(!T)h+=`<div class="card warn">Trag im Setup Startgewicht und TDEE ein, dann werden die Rezepte auf deine Makros skaliert.</div>`;
-  h+=`<div class="tabs" style="margin-bottom:12px" role="tablist">${Object.entries(MEALS).map(([k,l])=>`<button type="button" class="mini ${rtab===k?'':'ghost'}" data-act="rtab" data-v="${k}" role="tab" aria-selected="${rtab===k}">${l}</button>`).join('')}</div>`;
-  if(!R.length)return h+`<div class="card empty"><p class="muted">Noch keine Rezepte.</p>${Object.keys(S.ing).length?'':'<button data-act="seed">Startdaten laden</button><p class="small">Legt die Zutaten und Rezepte aus deinem bisherigen Plan an (Nährwerte sind Richtwerte, bitte mit deinen Packungen abgleichen).</p>'}<p><button class="ghost" data-act="editrec">Rezept anlegen</button></p></div>`;
+  let h=`<div class="tabs" style="margin-bottom:12px" role="tablist">${Object.entries(MEALS).map(([k,l])=>`<button type="button" class="mini ${rtab===k?'':'ghost'}" data-act="rtab" data-v="${k}" role="tab" aria-selected="${rtab===k}">${l}</button>`).join('')}</div>`;
+  if(!R.length)return h+`<div class="card empty"><p class="muted">Noch keine Rezepte.</p>${Object.keys(S.ing).length?'':'<button data-act="seed">Startdaten laden</button>'}<p><button class="ghost" data-act="editrec">Rezept anlegen</button></p></div>`;
   const RT=R.filter(([,r])=>mealOf(r)===rtab);
-  if(rtab!=='haupt'){
-    h+=`<p class="small" style="margin:0 0 10px">Haken und Zahl = an wie vielen Tagen du das im Einkaufszeitraum isst. Die Hauptgerichte werden auf den Durchschnitt deiner Auswahl abgestimmt. Ist nichts angehakt, zählt der Durchschnitt aller.</p>`;
-    h+=RT.map(([id,r])=>{const m=fixM(r),n=S.set.sel[id]||0;
-      return `<div class="card rec"><details data-id="${esc(id)}"${openRec.has(id)?' open':''}><summary class="rhead">
-      <input type="checkbox" data-act="selrec" data-id="${esc(id)}" ${n?'checked':''} aria-label="Auswählen">
-      <div class="grow"><h3>${esc(r.name)}</h3><div class="small">${fmt(m.kcal)} kcal · ${fmt(m.p)} P · ${fmt(m.k)} KH · ${fmt(m.f)} F</div></div>
-      ${n?`<span class="step"><button type="button" class="mini ghost" data-act="cnt" data-id="${esc(id)}" data-d="-1" aria-label="weniger">−</button><b>${n}×</b><button type="button" class="mini ghost" data-act="cnt" data-id="${esc(id)}" data-d="1" aria-label="mehr">+</button></span>`:''}
-      </summary><div class="rbody"><ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>`<li><span class="grow">${esc(S.ing[it.ing].name)}</span><span class="num"><b>${amtTxt(S.ing[it.ing],it.amt||0)}</b></span></li>`).join('')}</ul>
+  h+=RT.map(([id,r])=>{
+    const main=rtab==='haupt';
+    let body='',head='';
+    if(main){
+      head=`<div class="small">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>esc(S.ing[it.ing].name)).join(' · ')}</div>`;
+      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const how=it.role==='fix'?amtTxt(i,it.amt||0):i.fix>0?'Fixmenge '+amtTxt(i,i.fix):'wird berechnet';return `<li><span class="role ${it.role}">${ROLES[it.role]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>
+       <p class="small" style="margin:8px 0 0">Die Mengen rechnet der Plan pro Mahlzeit aus.</p>`;
+    }else{const c=simpleCalc(r),m=c.tot;
+      head=`<div class="small">${fmt(m.kcal)} kcal · ${fmt(m.p)} P · ${fmt(m.k)} KH · ${fmt(m.f)} F</div>`;
+      const fm=rtab==='fruehstueck'?frameMsg(m):[];
+      body=`<ul class="list items">${c.out.map(o=>`<li><span class="grow">${esc(o.ing.name)}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>${rtab==='fruehstueck'?`<p class="small ${fm.length?'warn':''}" style="margin:8px 0 0">${fm.length?'Außerhalb des Rahmens: '+fm.join(', '):'Liegt im Frühstücks-Rahmen.'}</p>`:''}`}
+    return `<div class="card rec"><details data-id="${esc(id)}"${openRec.has(id)?' open':''}><summary class="rhead"><div class="grow"><h3>${esc(r.name)}</h3>${head}</div></summary><div class="rbody">${body}
       ${r.notes?`<div class="instr">${esc(r.notes)}</div>`:''}
       <p style="margin:12px 0 0"><button class="ghost mini" data-act="editrec" data-id="${esc(id)}">Bearbeiten</button></p></div></details></div>`}).join('')||`<div class="card empty muted">Noch nichts angelegt.</div>`;
-    return h+`<button class="ghost" data-act="editrec" style="width:100%">+ ${rtab==='snack'?'Snack':'Frühstück'} anlegen</button>`;
-  }
-  h+=`<p class="small" style="margin:0 0 10px">Haken = einmal kochen = Mittag + Abend. Die Mengen gelten für beide Portionen zusammen.</p>`;
-  h+=RT.map(([id,r])=>{
-    const c=calcRecipe(r),n=S.set.sel[id]||0;
-    const per=c?{kcal:c.tot.kcal/2,p:c.tot.p/2,k:c.tot.k/2,f:c.tot.f/2}:null;
-    const pItem=c&&c.out.find(o=>o.it.role==='P');
-    return `<div class="card rec"><details data-id="${esc(id)}"${openRec.has(id)?' open':''}><summary class="rhead">
-      <input type="checkbox" data-act="selrec" data-id="${esc(id)}" ${n?'checked':''} aria-label="Für Einkauf auswählen">
-      <div class="grow"><h3>${esc(r.name)}</h3><div class="small">${per?`pro Portion ${fmt(per.kcal)} kcal · ${fmt(per.p)} P · ${fmt(per.k)} KH · ${fmt(per.f)} F`:'–'}</div></div>
-      ${n?`<span class="step"><button type="button" class="mini ghost" data-act="cnt" data-id="${esc(id)}" data-d="-1" aria-label="weniger">−</button><b>${n}×</b><button type="button" class="mini ghost" data-act="cnt" data-id="${esc(id)}" data-d="1" aria-label="mehr">+</button></span>`:''}
-    </summary><div class="rbody">
-    ${c?`<ul class="list items">${c.out.map(o=>`<li><span class="role ${o.it.role}">${ROLES[o.it.role]}</span><span class="grow">${esc(o.ing.name)}${o.ing.comp&&o.ing.comp.factor?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b><br><span class="small">je ${amtTxt(o.ing,o.ing.unit==='Stk'?Math.round(o.a)/2:Math.round(o.a/2))}</span></span></li>`).join('')}</ul>
-     ${pItem?`<div class="row" style="margin-top:10px;align-items:flex-end"><label style="flex:1 1 160px">Protein-Menge selbst festlegen (${unitL(pItem.ing)})<input type="number" inputmode="decimal" id="ov_${esc(id)}" data-f="ov" data-id="${esc(id)}" value="${r.ovP??''}" placeholder="automatisch"></label>
-       ${c.pack&&!c.overridden?`<button type="button" class="chip" data-act="pack" data-id="${esc(id)}" data-v="${c.pack.s}">Packung: ${fmt(c.pack.s)} ${unitL(pItem.ing)} übernehmen</button>`:''}
-       ${c.overridden?`<button type="button" class="chip" data-act="ovclear" data-id="${esc(id)}">Zurück auf automatisch</button>`:''}</div>`:''}
-     <div style="margin-top:12px"><div class="small">Tag gesamt mit diesem Rezept</div>${macRow(c.day)}
-       ${c.day.f<c.T.fMin?`<p class="small warn">Fett liegt unter deinem Minimum von ${fmt(c.T.fMin)} g. Mehr Öl oder eine fettere Zutat einplanen.</p>`:''}
-       ${c.zeroK?`<p class="small warn">Kein Platz für Kohlenhydrate: Protein oder Fett decken schon alle Kalorien.</p>`:''}</div>`:''}
-    ${r.notes?`<div class="instr">${esc(r.notes)}</div>`:''}
-    <p style="margin:12px 0 0"><button class="ghost mini" data-act="editrec" data-id="${esc(id)}">Rezept bearbeiten</button></p>
-    </div></details></div>`}).join('');
-  h+=`<button class="ghost" data-act="editrec" style="width:100%">+ Hauptgericht anlegen</button>`;
+  return h+`<button class="ghost" data-act="editrec" style="width:100%">+ ${rtab==='snack'?'Snack':rtab==='fruehstueck'?'Frühstück':'Hauptgericht'} anlegen</button>`;
+}
+
+let planDate=today();
+const dayLabel=d=>{const t=today(),x=pd(d),y=new Date(pd(t));y.setDate(y.getDate()+1);const z=new Date(pd(t));z.setDate(z.getDate()-1);const w=x.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'});return d===t?'Heute, '+w:d===ds(y)?'Morgen, '+w:d===ds(z)?'Gestern, '+w:w};
+function shiftDate(d,n){const x=pd(d);x.setDate(x.getDate()+n);return ds(x)}
+function vPlan(){
+  const T=targets();
+  if(!T)return `<div class="card warn">Trag im Setup Startgewicht und TDEE ein, dann rechnet der Plan deine Mahlzeiten aus.</div>`;
+  const C=dayCalc(planDate),d=S.plan[planDate]||{};
+  let h=`<div class="card"><div class="row" style="flex-wrap:nowrap"><button class="ghost mini" style="flex:0 0 auto" data-act="pday" data-d="-1" aria-label="Vortag">‹</button><h2 style="margin:0;text-align:center;flex:1">${esc(dayLabel(planDate))}</h2><button class="ghost mini" style="flex:0 0 auto" data-act="pday" data-d="1" aria-label="Folgetag">›</button></div>
+   <div style="margin-top:12px"><div class="small">Geplant an diesem Tag</div>${macRow(C.tot)}</div>
+   ${C.tot.f<T.fMin&&(d.m||d.a)?`<p class="small warn" style="margin:8px 0 0">Fett liegt unter deinem Minimum von ${fmt(T.fMin)} g.</p>`:''}</div>`;
+  h+=SLOTS.map(([k,label,kind])=>{
+    const opts=Object.entries(S.rec).filter(([,r])=>mealOf(r)===kind).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
+    const c=C.res[k],rid=d[k];
+    let body='';
+    if(c){
+      body=`<ul class="list items" style="margin-top:6px">${c.out.map(o=>`<li><span class="grow">${esc(o.ing.name)}${o.ing.comp&&o.ing.comp.factor&&o.a?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>
+       <div class="small" style="margin-top:6px">${fmt(c.tot.kcal)} kcal · ${fmt(c.tot.p)} P · ${fmt(c.tot.k)} KH · ${fmt(c.tot.f)} F</div>`;
+      if(k==='f'){const fm=frameMsg(c.tot);body+=fm.length?`<p class="small warn" style="margin:4px 0 0">Außerhalb des Rahmens: ${fm.join(', ')}</p>`:''}
+      if(kind==='haupt'){const pIt=c.out.find(o=>o.it.role==='P');
+        if(c.over)body+=`<p class="small warn" style="margin:4px 0 0">Schon ohne KH über dem Ziel dieser Mahlzeit (${fmt(C.meal.kcal)} kcal).</p>`;
+        if(pIt&&!(pIt.ing.fix>0))body+=`<div class="row" style="margin-top:8px;align-items:flex-end"><label style="flex:1 1 160px">Protein-Menge selbst festlegen (${unitL(pIt.ing)})<input type="number" inputmode="decimal" id="ov_${esc(rid)}_${k}" data-f="ov" data-id="${esc(rid)}" value="${S.rec[rid].ovP??''}" placeholder="automatisch"></label>${c.overridden?`<button type="button" class="chip" data-act="ovclear" data-id="${esc(rid)}">Zurück auf automatisch</button>`:''}</div>`;
+        else if(kind==='haupt')body+=`<p class="small" style="margin:4px 0 0">Ziel dieser Mahlzeit: ${fmt(C.meal.kcal)} kcal · ${fmt(C.meal.p)} P</p>`}
+    }else if(kind==='haupt')body=`<p class="small" style="margin:6px 0 0">Ziel dieser Mahlzeit: ${fmt(C.meal.kcal)} kcal · ${fmt(C.meal.p)} P · ${fmt(C.meal.f)} F</p>`;
+    return `<div class="card"><label>${label}<select id="slot_${k}" data-f="slot" data-k="${k}"><option value="">– nichts geplant –</option>${opts.map(([id,r])=>`<option value="${esc(id)}"${id===rid?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>${body}</div>`;
+  }).join('');
+  h+=`<p class="small" style="text-align:center">Frühstück und Snack zählen mit festen Mengen. Was übrig bleibt, teilt sich gleichmäßig auf Mittag und Abend auf.</p>`;
   return h;
 }
 
+function planDays(){const t=shiftDate(today(),-1);return Object.keys(S.plan).filter(d=>d>=t&&Object.values(S.plan[d]||{}).some(v=>v&&S.rec[v])).sort()}
 function shopData(){
-  const sel=Object.entries(S.set.sel).filter(([id,n])=>n>0&&S.rec[id]);
-  const cooks=sel.filter(([id])=>mealOf(S.rec[id])==='haupt').reduce((a,[,n])=>a+n,0);const days=0;
+  const days=planDays().filter(d=>(S.set.shopDays||{})[d]);
   const need={};const add=(ingId,a)=>{if(!S.ing[ingId]||!(a>0))return;need[ingId]=(need[ingId]||0)+a};
-  sel.forEach(([id,n])=>{const r=S.rec[id];if(mealOf(r)!=='haupt'){(r.items||[]).forEach(it=>add(it.ing,(it.amt||0)*n));return}const c=calcRecipe(r);if(c)c.out.forEach(o=>add(o.it.ing,o.a*n))});
-  return {sel,cooks,days,need};
+  days.forEach(d=>{const C=dayCalc(d);if(C)Object.values(C.res).forEach(c=>c.out.forEach(o=>add(o.it.ing,o.a)))});
+  return {days,need};
 }
-function shopTxt(id,a){const i=S.ing[id];if(i.pack>0){const n=Math.ceil(a/i.pack-1e-9);return `${n} × ${fmt(i.pack)} ${unitL(i)}`}return amtTxt(i,i.unit==='Stk'?Math.ceil(a):a)}
+function shopTxt(id,a){const i=S.ing[id];return amtTxt(i,i.unit==='Stk'?Math.ceil(a-1e-9):roundAmt(i,a))}
 function vEinkauf(){
-  const {sel,cooks,days,need}=shopData();
-  if(!sel.length)return `<div class="card empty"><p class="muted">Hak unter Rezepte an, was du als Nächstes kochen willst. Daraus entsteht hier die Einkaufsliste.</p><button data-act="go" data-id="rezepte">Zu den Rezepten</button></div>`;
-  const by={'':Object.keys(need)},order=[''];
-  const ch=S.set.checked||{};
-  return `<div class="card"><h2>Einkauf</h2><p class="muted" style="margin:0 0 10px">${sel.map(([id,n])=>`${n>1?n+'× ':''}${esc(S.rec[id].name)}`).join(', ')}</p>
-   <p class="small" style="margin:0">Frühstück und Snacks zählen so oft, wie du sie unter Rezepte angehakt hast.</p></div>
-   <div class="card shop">${order.map(c=>`<ul class="list">${by[c].sort((a,b)=>S.ing[a].name.localeCompare(S.ing[b].name,'de')).map(id=>{const i=S.ing[id],a=need[id];return `<li class="${ch[id]?'done':''}"><input type="checkbox" data-act="chk" data-id="${esc(id)}" ${ch[id]?'checked':''} aria-label="abhaken"><span class="grow">${esc(i.name)}${i.pack>0?`<br><span class="small">benötigt ${amtTxt(i,roundAmt(i,a))}</span>`:''}</span><span class="num"><b>${shopTxt(id,a)}</b></span></li>`}).join('')}</ul>`).join('')}
-   <div class="row" style="margin-top:14px"><button class="ghost" data-act="copyshop">Liste kopieren</button><button class="ghost" data-act="resetshop">Haken zurücksetzen</button></div></div>`;
+  const all=planDays(),{days,need}=shopData(),sd=S.set.shopDays||{};
+  if(!all.length)return `<div class="card empty"><p class="muted">Plane unter Plan ein paar Tage, dann kannst du sie hier in die Einkaufsliste ziehen.</p><button data-act="go" data-id="plan">Zum Plan</button></div>`;
+  const ch=S.set.checked||{},ids=Object.keys(need).sort((a,b)=>S.ing[a].name.localeCompare(S.ing[b].name,'de'));
+  return `<div class="card"><h2>Welche Tage?</h2><ul class="list">${all.map(d=>`<li><input type="checkbox" data-act="shopday" data-id="${esc(d)}" ${sd[d]?'checked':''} aria-label="Tag in Einkaufsliste"><span class="grow">${esc(dayLabel(d))}</span><span class="small">${SLOTS.filter(([k])=>S.rec[(S.plan[d]||{})[k]]).length} Mahlzeiten</span></li>`).join('')}</ul></div>
+   ${days.length?`<div class="card shop"><ul class="list">${ids.map(id=>{const i=S.ing[id];return `<li class="${ch[id]?'done':''}"><input type="checkbox" data-act="chk" data-id="${esc(id)}" ${ch[id]?'checked':''} aria-label="abhaken"><span class="grow">${esc(i.name)}</span><span class="num"><b>${shopTxt(id,need[id])}</b></span></li>`}).join('')}</ul>
+   <div class="row" style="margin-top:14px"><button class="ghost" data-act="copyshop">Liste kopieren</button><button class="ghost" data-act="resetshop">Haken zurücksetzen</button></div></div>`:'<p class="small" style="text-align:center">Hak oben die Tage an, für die du einkaufen willst.</p>'}`;
 }
 
 function vZutaten(){
   const L=Object.entries(S.ing).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
-  return `<div class="card"><h2>Zutaten</h2>${L.length?`<ul class="list">${L.map(([id,i])=>{const b=i.unit==='Stk'?'1 Stk':'100 '+unitL(i);return `<li><span class="grow"><b>${esc(i.name)}</b><br><span class="small">pro ${b}: ${fmt(i.p,1)} P · ${fmt(i.k,1)} KH · ${fmt(i.f,1)} F · ${fmt(kc(i))} kcal${i.pack?` · Packung ${fmt(i.pack)} ${unitL(i)}`:''}</span></span><button class="mini ghost" data-act="editing" data-id="${esc(id)}">Bearbeiten</button></li>`}).join('')}</ul>`:`<p class="muted">Noch keine Zutaten.</p><button data-act="seed">Startdaten laden</button>`}
+  return `<div class="card"><h2>Zutaten</h2>${L.length?`<ul class="list">${L.map(([id,i])=>{const b=i.unit==='Stk'?'1 Stk':'100 '+unitL(i);return `<li><span class="grow"><b>${esc(i.name)}</b><br><span class="small">pro ${b}: ${fmt(i.p,1)} P · ${fmt(i.k,1)} KH · ${fmt(i.f,1)} F · ${fmt(kc(i))} kcal${i.fix>0?` · Fixmenge ${fmt(i.fix)} ${unitL(i)}`:''}</span></span><button class="mini ghost" data-act="editing" data-id="${esc(id)}">Bearbeiten</button></li>`}).join('')}</ul>`:`<p class="muted">Noch keine Zutaten.</p><button data-act="seed">Startdaten laden</button>`}
    <p style="margin:12px 0 0"><button class="ghost" data-act="editing" style="width:100%">+ Zutat anlegen</button></p></div>
    <p class="small">Nährwerte immer roh bzw. trocken eintragen. Kalorien rechnet das Tool aus den Makros (4/4/9).</p>`;
 }
@@ -506,13 +493,13 @@ function render(){
   document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));
   if(mode!=='ready')return;
   const y=scrollY;
-  $('#view').innerHTML=({heute:vHeute,rezepte:vRezepte,einkauf:vEinkauf,zutaten:vZutaten,setup:vSetup})[tab]();
+  $('#view').innerHTML=({heute:vHeute,plan:vPlan,rezepte:vRezepte,einkauf:vEinkauf,zutaten:vZutaten,setup:vSetup})[tab]();
   scrollTo(0,y);
   const c=$('#chart');if(c){ro.disconnect();ro.observe(c);drawChart()}
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render()},0));
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
-addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(['heute','rezepte','einkauf','zutaten','setup'].includes(t)){tab=t;scrollTo(0,0);render()}});
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(['heute','plan','rezepte','einkauf','zutaten','setup'].includes(t)){tab=t;scrollTo(0,0);render()}});
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('submit',ev=>{
@@ -527,6 +514,8 @@ document.addEventListener('click',ev=>{
   if(act==='adopt'){S.set.tdeeSrc='eigen';S.set.tdeeOwn=Number(b.dataset.v);saveSet();render();toast('TDEE übernommen')}
   if(act==='seed')seed();
   if(act==='rtab'){rtab=b.dataset.v;render()}
+  if(act==='pday'){planDate=shiftDate(planDate,Number(b.dataset.d));render()}
+  if(act==='shopday'){S.set.shopDays={...(S.set.shopDays||{})};if(b.checked)S.set.shopDays[id]=1;else delete S.set.shopDays[id];saveSet();render()}
   if(act==='go')location.hash=id;
   if(act==='pack'){const r={...S.rec[id],ovP:Number(b.dataset.v)};saveItem('rec',id,r);render()}
   if(act==='ovclear'){const r={...S.rec[id],ovP:null};saveItem('rec',id,r);render()}
@@ -544,27 +533,28 @@ document.addEventListener('change',ev=>{
   if(f==='set'){const k=e.dataset.k;let v=e.value;if(!['tdeeSrc','sex','goal'].includes(k))v=num(v);if(k==='act')v=Number(e.value);S.set[k]=v;saveSet();e.blur();render()}
   if(f==='blk'){const a=structuredClone(S.set[e.dataset.b]);const r=a[Number(e.dataset.i)];r[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;S.set[e.dataset.b]=a;saveSet();e.blur();render()}
   if(f==='ov'){const r={...S.rec[e.dataset.id],ovP:num(e.value)};saveItem('rec',e.dataset.id,r);e.blur();render()}
+  if(f==='slot'){const d={...(S.plan[planDate]||{})};if(e.value)d[e.dataset.k]=e.value;else delete d[e.dataset.k];saveItem('plan',planDate,Object.keys(d).length?d:null);e.blur();render()}
   if(f==='days'){const v=num(e.value);S.set.days=v==null?null:Math.max(0,Math.round(v));saveSet();e.blur();render()}
 });
 
 /* ---------- Editoren ---------- */
 const dlg=$('#dlg');
 function editIng(id){
-  const i=id?S.ing[id]:{name:'',unit:'g',p:null,k:null,f:null,pack:null,cat:'Trocken',vorrat:false,comp:null};
+  const i=id?S.ing[id]:{name:'',unit:'g',p:null,k:null,f:null,fix:null,comp:null};
   const c=i.comp||{};
   dlg.innerHTML=`<form method="dialog" id="ingf"><h2>${id?'Zutat bearbeiten':'Neue Zutat'}</h2>
    <label>Name<input name="name" value="${esc(i.name)}" required></label>
    <label>Einheit<select name="unit">${Object.keys(UNITS).map(u=>`<option${i.unit===u?' selected':''}>${u}</option>`).join('')}</select></label>
    <p class="small" style="margin:0">Makros pro 100 g bzw. 100 ml, bei Einheit Stk pro Stück.</p>
    <div class="grid3"><label>Protein<input name="p" type="number" inputmode="decimal" step="any" value="${i.p??''}"></label><label>KH<input name="k" type="number" inputmode="decimal" step="any" value="${i.k??''}"></label><label>Fett<input name="f" type="number" inputmode="decimal" step="any" value="${i.f??''}"></label></div>
-   <label>Packungsgröße (in Einheit)<input name="pack" type="number" inputmode="decimal" step="any" value="${i.pack??''}" placeholder="optional"></label>
+   <label>Fixmenge (${unitL(i)})<input name="fix" type="number" inputmode="decimal" step="any" value="${i.fix??''}"></label>
    <p class="small" style="margin:0">Mengenverhältnis, z. B. Reis: 2,1 ml Wasser pro g</p>
    <div class="grid3"><label>Begleiter<input name="cn" value="${esc(c.name||'')}" placeholder="Wasser"></label><label>Faktor<input name="cf" type="number" inputmode="decimal" step="any" value="${c.factor??''}"></label><label>Einheit<input name="cu" value="${esc(c.unit||'')}" placeholder="ml"></label></div>
    <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" value="cancel" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
   const form=$('#ingf');
   form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;
     const cf=num(F.get('cf'));
-    const d={name,unit:F.get('unit'),p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,pack:num(F.get('pack')),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
+    const d={name,unit:F.get('unit'),p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,fix:num(F.get('fix')),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
     saveItem('ing',id||uid(),d);dlg.close();render()});
   bindDlg(()=>{const used=Object.values(S.rec).some(r=>(r.items||[]).some(x=>x.ing===id))||[...S.set.breakfast,...S.set.snack].some(x=>x.ing===id);if(used){toast('Wird noch in einem Rezept oder Baustein verwendet');return false}saveItem('ing',id,null);return true});
   dlg.showModal();
@@ -573,12 +563,12 @@ function editRec(id){
   const r=id?structuredClone(S.rec[id]):{name:'',notes:'',meal:rtab,items:[],ovP:null};
   r.meal=mealOf(r);
   if(!r.items.length)r.items=r.meal==='haupt'?[{ing:'',role:'P',amt:null},{ing:'',role:'K',amt:null},{ing:'',role:'fix',amt:null}]:[{ing:'',role:'fix',amt:null},{ing:'',role:'fix',amt:null}];
-  const hint=()=>r.meal==='haupt'?'Zutaten für 2 Portionen. <b>Protein</b>, <b>KH</b> und <b>Fett</b> werden automatisch skaliert (die Zahl ist nur das Verhältnis, wenn mehrere die gleiche Rolle haben). <b>fix</b> bleibt genau so.':'Zutaten für 1 Portion mit festen Mengen.';
-  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${it.role===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${it.role==='fix'?'Menge':'Anteil'}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
+  const hint=()=>r.meal==='haupt'?'Zutaten für eine Mahlzeit. <b>Protein</b>, <b>Fett</b> und <b>KH</b> rechnet der Plan aus (Zutaten mit Fixmenge bleiben fest). Bei <b>fix</b> trägst du die Menge ein.':'Zutaten für 1 Portion mit festen Mengen.';
+  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${it.role===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${it.role==='fix'?'Menge':'–'}" ${it.role==='fix'?'':'disabled'} aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
     :`<div class="erow b"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${unitL(S.ing[it.ing])}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`).join('');
   dlg.innerHTML=`<form method="dialog" id="recf"><h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
    <div class="grid2"><label>Name<input name="name" value="${esc(r.name)}" required></label>
-   <label>Art<select id="rmeal">${Object.entries({haupt:'Hauptgericht (2 Portionen)',fruehstueck:'Frühstück',snack:'Snack'}).map(([k,l])=>`<option value="${k}"${r.meal===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+   <label>Art<select id="rmeal">${Object.entries({haupt:'Hauptgericht',fruehstueck:'Frühstück',snack:'Snack'}).map(([k,l])=>`<option value="${k}"${r.meal===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
    <div><div class="small" style="margin-bottom:6px" id="rhint">${hint()}</div><div id="rrows" style="display:grid;gap:6px">${rowsH()}</div>
    <button type="button" class="ghost mini" id="radd" style="margin-top:8px">+ Zutat</button></div>
    <label>Zubereitung<textarea name="notes">${esc(r.notes||'')}</textarea></label>

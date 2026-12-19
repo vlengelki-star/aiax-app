@@ -94,6 +94,10 @@ dialog form{padding:16px;display:grid;gap:12px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:14px;cursor:pointer}
 .tabs input{width:18px;height:18px}
+#splash{position:fixed;inset:0;z-index:100;background:#000 url(splash.jpg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;transition:opacity .5s}
+#splash::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#splash .logo{position:relative;height:auto;width:min(72vw,420px);color:#fff}
+#splash.out{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:420px){.kpi span{font-size:11px}.erow{grid-template-columns:minmax(0,1fr) 78px 72px 32px}}
 </style>
@@ -150,6 +154,8 @@ dialog form{padding:16px;display:grid;gap:12px}
     </div>
   </div>
 </header>
+<div id="splash" aria-hidden="true"></div>
+<script>document.getElementById('splash').appendChild(document.querySelector('header .logo').cloneNode(true))</script>
 <main class="wrap" id="view"><div class="card empty muted">Daten werden geladen …</div></main>
 <nav id="nav">
   <a href="#heute" data-t="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Gewicht</a>
@@ -617,15 +623,16 @@ document.addEventListener('click',async ev=>{
 });
 async function start(u){
   user=u;
-  if(cacheLoad()){mode='ready';render()}else{mode='load';$('#view').innerHTML='<div class="card empty muted">Daten werden geladen …</div>'}
-  try{await loadAll();migrate();mode='ready';render()}catch(e){if(mode!=='ready')$('#view').innerHTML='<div class="card empty muted">Keine Verbindung zur Datenbank. Bitte später erneut öffnen.</div>';else toast('Offline – zeige gespeicherten Stand')}
+  if(cacheLoad()){mode='ready';render();hideSplash()}else{mode='load';$('#view').innerHTML='<div class="card empty muted">Daten werden geladen …</div>'}
+  try{await loadAll();migrate();mode='ready';render();hideSplash()}catch(e){hideSplash();if(mode!=='ready')$('#view').innerHTML='<div class="card empty muted">Keine Verbindung zur Datenbank. Bitte später erneut öffnen.</div>';else toast('Offline – zeige gespeicherten Stand')}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user&&mode==='ready')loadAll().then(render).catch(()=>{})});
+const SPLASH_T=Date.now();function hideSplash(){const e=$('#splash');if(!e||e.classList.contains('out'))return;setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),600)},Math.max(0,1500-(Date.now()-SPLASH_T)))}
 async function boot(){
   render();
-  if(!sb){$('#view').innerHTML='<div class="card empty warn">Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).</div>';return}
+  if(!sb){hideSplash();$('#view').innerHTML='<div class="card empty warn">Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).</div>';return}
   const {data}=await sb.auth.getSession();
-  if(data.session)start(data.session.user);else showLogin();
+  if(data.session)start(data.session.user);else{showLogin();hideSplash()}
 }
 boot();
 }

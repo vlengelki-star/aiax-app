@@ -273,7 +273,7 @@ const SLOTS=[['f','Frühstück','fruehstueck'],['m','Mittag','haupt'],['s','Snac
 function roundAmt(ing,a){if(ing?.unit==='Stk')return Math.round(a*2)/2;return a<50?Math.round(a):Math.round(a/5)*5}
 function simpleCalc(r){const out=(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>({it,ing:S.ing[it.ing],a:grams(it)}));const tot={p:0,k:0,f:0};out.forEach(o=>addM(tot,o.ing,o.a));tot.kcal=kc(tot);return {out,tot}}
 // Hauptgericht: Protein (Fixmenge oder skaliert) -> Fett nur ergänzen, wenn offen -> KH füllen Rest-kcal
-function calcMain(r,t){
+function calcMain(r,t,ovIn){
   const items=(r.items||[]).filter(it=>S.ing[it.ing]);
   const amt=new Map(),tot={p:0,k:0,f:0};
   const put=(it,a)=>{a=Math.max(0,a);amt.set(it,a);addM(tot,S.ing[it.ing],a)};
@@ -289,7 +289,7 @@ function calcMain(r,t){
     free.forEach(x=>{const raw=per>0?Math.max(0,left)/per*(x.sh/sh):0;put(x.it,roundAmt(S.ing[x.it.ing],raw))});
   };
   items.filter(it=>roleOf(it)==='fix').forEach(it=>put(it,grams(it)));
-  const P=group('P'),ov=P.length===1&&!isFix(S.ing[P[0].it.ing])?num(r.ovP):null;
+  const P=group('P'),ov=P.length===1&&!isFix(S.ing[P[0].it.ing])?num(ovIn):null;
   if(ov!=null&&P.length===1)put(P[0].it,ov);else fill('P',()=>t.p-tot.p,'p');
   fill('F',()=>t.f-tot.f,'f');
   fill('K',()=>t.kcal-kc(tot),'kcal');
@@ -302,10 +302,15 @@ function dayCalc(date){
   const d=S.plan[date]||{},res={},tot={p:0,k:0,f:0};
   ['f','s'].forEach(k=>{const r=S.rec[d[k]];if(r){res[k]=simpleCalc(r);['p','k','f'].forEach(x=>tot[x]+=res[k].tot[x])}});
   const rest={p:T.p-tot.p,k:T.k-tot.k,f:T.f-tot.f};rest.kcal=T.kcal-kc(tot);
-  const meal={p:rest.p/2,k:rest.k/2,f:rest.f/2,kcal:rest.kcal/2};
-  ['m','a'].forEach(k=>{const r=S.rec[d[k]];if(r){res[k]=calcMain(r,meal);['p','k','f'].forEach(x=>tot[x]+=res[k].tot[x])}});
+  const meal={p:rest.p/2,k:rest.k/2,f:rest.f/2,kcal:rest.kcal/2},mt={m:meal,a:meal};
+  const ovd=k=>d[k]&&num(d['ov_'+k])!=null;
+  let order=['m','a'];if(ovd('a')&&!ovd('m'))order=['a','m'];
+  const [k1,k2]=order;
+  if(S.rec[d[k1]]){res[k1]=calcMain(S.rec[d[k1]],meal,d['ov_'+k1]);if(ovd(k1)&&!ovd(k2)){const o=res[k1].tot;mt[k2]={p:rest.p-o.p,k:rest.k-o.k,f:rest.f-o.f,kcal:rest.kcal-kc(o)}}}
+  if(S.rec[d[k2]])res[k2]=calcMain(S.rec[d[k2]],mt[k2],d['ov_'+k2]);
+  ['m','a'].forEach(k=>{if(res[k])['p','k','f'].forEach(x=>tot[x]+=res[k].tot[x])});
   tot.kcal=kc(tot);
-  return {T,res,tot,meal};
+  return {T,res,tot,meal,mt};
 }
 
 /* ---------- Startdaten ---------- */
@@ -407,10 +412,10 @@ function vPlan(){
       body=`<ul class="list items" style="margin-top:6px">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}${o.ing.comp&&o.ing.comp.factor&&o.a?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>
        <div class="small" style="margin-top:6px">${fmt(c.tot.kcal)} kcal · ${fmt(c.tot.p)} P · ${fmt(c.tot.k)} KH · ${fmt(c.tot.f)} F</div>`;
       if(kind==='haupt'){const pIt=c.out.find(o=>roleOf(o.it)==='P');
-        if(c.over)body+=`<p class="small warn" style="margin:4px 0 0">Schon ohne KH über dem Ziel dieser Mahlzeit (${fmt(C.meal.kcal)} kcal).</p>`;
-        if(pIt&&!(pIt.ing.fix>0))body+=`<div class="row" style="margin-top:8px;align-items:flex-end"><label style="flex:1 1 160px">Protein-Menge selbst festlegen (${unitL(pIt.ing)})<input type="number" inputmode="decimal" id="ov_${esc(rid)}_${k}" data-f="ov" data-id="${esc(rid)}" value="${S.rec[rid].ovP??''}" placeholder="automatisch"></label>${c.overridden?`<button type="button" class="chip" data-act="ovclear" data-id="${esc(rid)}">Zurück auf automatisch</button>`:''}</div>`;
-        else if(kind==='haupt')body+=`<p class="small" style="margin:4px 0 0">Ziel dieser Mahlzeit: ${fmt(C.meal.kcal)} kcal · ${fmt(C.meal.p)} P</p>`}
-    }else if(kind==='haupt')body=`<p class="small" style="margin:6px 0 0">Ziel dieser Mahlzeit: ${fmt(C.meal.kcal)} kcal · ${fmt(C.meal.p)} P · ${fmt(C.meal.f)} F</p>`;
+        if(c.over)body+=`<p class="small warn" style="margin:4px 0 0">Schon ohne KH über dem Ziel dieser Mahlzeit (${fmt(C.mt[k].kcal)} kcal).</p>`;
+        if(pIt&&!(pIt.ing.fix>0))body+=`<div class="row" style="margin-top:8px;align-items:flex-end"><label style="flex:1 1 160px">Protein-Menge selbst festlegen (${unitL(pIt.ing)})<input type="number" inputmode="decimal" id="ov_${esc(rid)}_${k}" data-f="ov" data-k="${k}" value="${d['ov_'+k]??''}" placeholder="automatisch"></label>${c.overridden?`<button type="button" class="chip" data-act="ovclear" data-k="${k}">Zurück auf automatisch</button>`:''}</div>`;
+        else if(kind==='haupt')body+=`<p class="small" style="margin:4px 0 0">Ziel dieser Mahlzeit: ${fmt(C.mt[k].kcal)} kcal · ${fmt(C.mt[k].p)} P</p>`}
+    }else if(kind==='haupt')body=`<p class="small" style="margin:6px 0 0">Ziel dieser Mahlzeit: ${fmt(C.mt[k].kcal)} kcal · ${fmt(C.mt[k].p)} P · ${fmt(C.mt[k].f)} F</p>`;
     return `<div class="card"><label>${label}<select id="slot_${k}" data-f="slot" data-k="${k}"><option value="">– nichts geplant –</option>${opts.map(([id,r])=>`<option value="${esc(id)}"${id===rid?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>${body}</div>`;
   }).join('');
   return h;
@@ -515,7 +520,7 @@ document.addEventListener('click',ev=>{
   if(act==='shopday'){S.set.shopDays={...(S.set.shopDays||{})};if(b.checked)S.set.shopDays[id]=1;else delete S.set.shopDays[id];saveSet();render()}
   if(act==='go')location.hash=id;
   if(act==='pack'){const r={...S.rec[id],ovP:Number(b.dataset.v)};saveItem('rec',id,r);render()}
-  if(act==='ovclear'){const r={...S.rec[id],ovP:null};saveItem('rec',id,r);render()}
+  if(act==='ovclear'){const d={...(S.plan[planDate]||{})};delete d['ov_'+b.dataset.k];saveItem('plan',planDate,d);render()}
   if(act==='chk'){S.set.checked={...S.set.checked};if(b.checked)S.set.checked[id]=1;else delete S.set.checked[id];saveSet();render()}
   if(act==='resetshop'){S.set.checked={};saveSet();render()}
   if(act==='copyshop'){const {need}=shopData();const t=Object.keys(need).map(i=>`- ${S.ing[i].name}: ${shopTxt(i,need[i])}`).join('\n');navigator.clipboard?.writeText(t).then(()=>toast('Liste kopiert'),()=>toast('Kopieren nicht möglich'))}
@@ -529,8 +534,8 @@ document.addEventListener('change',ev=>{
   const e=ev.target,f=e.dataset.f;if(!f)return;
   if(f==='set'){const k=e.dataset.k;let v=e.value;if(!['tdeeSrc','sex','goal'].includes(k))v=num(v);if(k==='act')v=Number(e.value);S.set[k]=v;saveSet();e.blur();render()}
   if(f==='blk'){const a=structuredClone(S.set[e.dataset.b]);const r=a[Number(e.dataset.i)];r[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;S.set[e.dataset.b]=a;saveSet();e.blur();render()}
-  if(f==='ov'){const r={...S.rec[e.dataset.id],ovP:num(e.value)};saveItem('rec',e.dataset.id,r);e.blur();render()}
-  if(f==='slot'){const d={...(S.plan[planDate]||{})};if(e.value)d[e.dataset.k]=e.value;else delete d[e.dataset.k];saveItem('plan',planDate,Object.keys(d).length?d:null);e.blur();render()}
+  if(f==='ov'){const d={...(S.plan[planDate]||{})},v=num(e.value);if(v==null)delete d['ov_'+e.dataset.k];else d['ov_'+e.dataset.k]=v;saveItem('plan',planDate,d);e.blur();render()}
+  if(f==='slot'){const d={...(S.plan[planDate]||{})};if(e.value)d[e.dataset.k]=e.value;else delete d[e.dataset.k];delete d['ov_'+e.dataset.k];saveItem('plan',planDate,Object.keys(d).length?d:null);e.blur();render()}
   if(f==='days'){const v=num(e.value);S.set.days=v==null?null:Math.max(0,Math.round(v));saveSet();e.blur();render()}
 });
 

@@ -264,11 +264,13 @@ const kc=m=>4*m.p+4*m.k+9*m.f;
 function pu(ing){if(!ing)return {p:0,k:0,f:0};const b=ing.unit==='Stk'?1:100;return {p:(ing.p||0)/b,k:(ing.k||0)/b,f:(ing.f||0)/b}}
 function addM(a,ing,amt){const u=pu(ing);a.p+=u.p*amt;a.k+=u.k*amt;a.f+=u.f*amt;return a}
 function blockM(list){const m={p:0,k:0,f:0};(list||[]).forEach(r=>{const i=S.ing[r.ing];if(i&&r.amt)addM(m,i,r.amt)});m.kcal=kc(m);return m}
-function fixM(r){return blockM((r.items||[]).map(it=>({ing:it.ing,amt:it.amt})))}
+const isFix=i=>i&&i.fix>0&&i.unit!=='Stk';
+const grams=it=>{const i=S.ing[it.ing];return isFix(i)?(num(it.amt)||1)*i.fix:(it.amt||0)};
+function fixM(r){return blockM((r.items||[]).map(it=>({ing:it.ing,amt:grams(it)})))}
 const SLOTS=[['f','Frühstück','fruehstueck'],['m','Mittag','haupt'],['s','Snack','snack'],['a','Abend','haupt']];
 const FRAME={kmin:450,kmax:650,pmin:40,kmax2:50};
 function roundAmt(ing,a){if(ing?.unit==='Stk')return Math.round(a*2)/2;return a<50?Math.round(a):Math.round(a/5)*5}
-function simpleCalc(r){const out=(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>({it,ing:S.ing[it.ing],a:it.amt||0}));const tot={p:0,k:0,f:0};out.forEach(o=>addM(tot,o.ing,o.a));tot.kcal=kc(tot);return {out,tot}}
+function simpleCalc(r){const out=(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>({it,ing:S.ing[it.ing],a:grams(it)}));const tot={p:0,k:0,f:0};out.forEach(o=>addM(tot,o.ing,o.a));tot.kcal=kc(tot);return {out,tot}}
 // Hauptgericht: Protein (Fixmenge oder skaliert) -> Fett nur ergänzen, wenn offen -> KH füllen Rest-kcal
 function calcMain(r,t){
   const items=(r.items||[]).filter(it=>S.ing[it.ing]);
@@ -277,14 +279,14 @@ function calcMain(r,t){
   const group=role=>{const its=items.filter(it=>it.role===role);const sum=its.reduce((x,it)=>x+(it.amt||0),0);return its.map(it=>({it,sh:sum>0?(it.amt||0)/sum:1/its.length}))};
   const fill=(role,need,key)=>{ // erst Fixmengen, Rest auf skalierbare verteilen
     const g=group(role);if(!g.length)return;
-    const free=g.filter(x=>!(S.ing[x.it.ing].fix>0));
-    g.filter(x=>S.ing[x.it.ing].fix>0).forEach(x=>{put(x.it,S.ing[x.it.ing].fix)});
+    const free=g.filter(x=>!isFix(S.ing[x.it.ing]));
+    g.filter(x=>isFix(S.ing[x.it.ing])).forEach(x=>{put(x.it,grams(x.it))});
     if(!free.length)return;
     const sh=free.reduce((a,x)=>a+x.sh,0)||1,v={p:0,k:0,f:0};free.forEach(x=>addM(v,S.ing[x.it.ing],x.sh/sh));
     const per=key==='kcal'?kc(v):v[key];const left=need();
     free.forEach(x=>{const raw=per>0?Math.max(0,left)/per*(x.sh/sh):0;put(x.it,roundAmt(S.ing[x.it.ing],raw))});
   };
-  items.filter(it=>it.role==='fix').forEach(it=>put(it,it.amt||0));
+  items.filter(it=>it.role==='fix').forEach(it=>put(it,grams(it)));
   const ov=num(r.ovP),P=group('P');
   if(ov!=null&&P.length===1)put(P[0].it,ov);else fill('P',()=>t.p-tot.p,'p');
   fill('F',()=>t.f-tot.f,'f');
@@ -318,10 +320,10 @@ function seed(){
     ['gnocchi','Gnocchi (Kühlregal)','g',4,32,0.3,null,'Kühlregal',false],
     ['tomaten','Kirschtomaten',    'g',0.9,2.7,0.2,null,'Obst & Gemüse',false],
     ['mozzarella','Mozzarella light','g',19,1,9,null,'Kühlregal',false],
-    ['ei','Ei (M)',                'Stk',7.5,0.4,6,null,'Kühlregal',false],
-    ['brot','Vollkornbrot (Scheibe)','Stk',3.5,17,1,null,'Trocken',false],
-    ['whey','Clear Whey (Scoop)',  'Stk',20,1,0,null,'Vorrat',true],
-    ['banane','Banane',            'Stk',1.2,23,0.4,null,'Obst & Gemüse',false],
+    ['ei','Ei (M)',                'g',12.5,0.7,10,60,'Kühlregal',false],
+    ['brot','Vollkornbrot (Scheibe)','g',7.8,37.8,2.2,45,'Trocken',false],
+    ['whey','Clear Whey (Scoop)',  'g',80,4,0,25,'Vorrat',true],
+    ['banane','Banane',            'g',1,19,0.3,120,'Obst & Gemüse',false],
   ];
   I.forEach(([id,name,unit,p,k,f,fix,cat,vorrat,comp])=>saveItem('ing',id,{name,unit,p,k,f,fix,comp:comp||null}));
   const R=[
@@ -337,6 +339,7 @@ function seed(){
 
 /* ---------- Ansichten ---------- */
 const unitL=i=>UNITS[i?.unit]||'g';
+const nameTxt=o=>{const n=isFix(o.ing)&&o.ing.fix?Math.round(o.a/o.ing.fix*10)/10:0;return (n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+o.ing.name};
 const amtTxt=(ing,a)=>fmt(a,ing?.unit==='Stk'&&a%1?1:0)+' '+unitL(ing);
 function macRow(m,label){return `<div class="mac"><div><b>${fmt(m.kcal)}</b><span>kcal${label||''}</span></div><div><b>${fmt(m.p)}</b><span>Protein</span></div><div><b>${fmt(m.k)}</b><span>KH</span></div><div><b>${fmt(m.f)}</b><span>Fett</span></div></div>`}
 function ingOpts(sel){return '<option value="">Zutat wählen</option>'+Object.entries(S.ing).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id,i])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(i.name)}</option>`).join('')}
@@ -375,12 +378,12 @@ function vRezepte(){
     let body='',head='';
     if(main){
       head=`<div class="small">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>esc(S.ing[it.ing].name)).join(' · ')}</div>`;
-      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const how=it.role==='fix'?amtTxt(i,it.amt||0):i.fix>0?'Fixmenge '+amtTxt(i,i.fix):'wird berechnet';return `<li><span class="role ${it.role}">${ROLES[it.role]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>
+      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const g=grams(it),n=isFix(i)?(num(it.amt)||1):0;const how=it.role==='fix'||isFix(i)?(n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+amtTxt(i,g):'wird berechnet';return `<li><span class="role ${it.role}">${ROLES[it.role]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>
        <p class="small" style="margin:8px 0 0">Die Mengen rechnet der Plan pro Mahlzeit aus.</p>`;
     }else{const c=simpleCalc(r),m=c.tot;
       head=`<div class="small">${fmt(m.kcal)} kcal · ${fmt(m.p)} P · ${fmt(m.k)} KH · ${fmt(m.f)} F</div>`;
       const fm=rtab==='fruehstueck'?frameMsg(m):[];
-      body=`<ul class="list items">${c.out.map(o=>`<li><span class="grow">${esc(o.ing.name)}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>${rtab==='fruehstueck'?`<p class="small ${fm.length?'warn':''}" style="margin:8px 0 0">${fm.length?'Außerhalb des Rahmens: '+fm.join(', '):'Liegt im Frühstücks-Rahmen.'}</p>`:''}`}
+      body=`<ul class="list items">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>${rtab==='fruehstueck'?`<p class="small ${fm.length?'warn':''}" style="margin:8px 0 0">${fm.length?'Außerhalb des Rahmens: '+fm.join(', '):'Liegt im Frühstücks-Rahmen.'}</p>`:''}`}
     return `<div class="card rec"><details data-id="${esc(id)}"${openRec.has(id)?' open':''}><summary class="rhead"><div class="grow"><h3>${esc(r.name)}</h3>${head}</div></summary><div class="rbody">${body}
       ${r.notes?`<div class="instr">${esc(r.notes)}</div>`:''}
       <p style="margin:12px 0 0"><button class="ghost mini" data-act="editrec" data-id="${esc(id)}">Bearbeiten</button></p></div></details></div>`}).join('')||`<div class="card empty muted">Noch nichts angelegt.</div>`;
@@ -402,7 +405,7 @@ function vPlan(){
     const c=C.res[k],rid=d[k];
     let body='';
     if(c){
-      body=`<ul class="list items" style="margin-top:6px">${c.out.map(o=>`<li><span class="grow">${esc(o.ing.name)}${o.ing.comp&&o.ing.comp.factor&&o.a?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>
+      body=`<ul class="list items" style="margin-top:6px">${c.out.map(o=>`<li><span class="grow">${esc(nameTxt(o))}${o.ing.comp&&o.ing.comp.factor&&o.a?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b></span></li>`).join('')}</ul>
        <div class="small" style="margin-top:6px">${fmt(c.tot.kcal)} kcal · ${fmt(c.tot.p)} P · ${fmt(c.tot.k)} KH · ${fmt(c.tot.f)} F</div>`;
       if(k==='f'){const fm=frameMsg(c.tot);body+=fm.length?`<p class="small warn" style="margin:4px 0 0">Außerhalb des Rahmens: ${fm.join(', ')}</p>`:''}
       if(kind==='haupt'){const pIt=c.out.find(o=>o.it.role==='P');
@@ -423,7 +426,7 @@ function shopData(){
   days.forEach(d=>{const C=dayCalc(d);if(C)Object.values(C.res).forEach(c=>c.out.forEach(o=>add(o.it.ing,o.a)))});
   return {days,need};
 }
-function shopTxt(id,a){const i=S.ing[id];return amtTxt(i,i.unit==='Stk'?Math.ceil(a-1e-9):roundAmt(i,a))}
+function shopTxt(id,a){const i=S.ing[id];if(isFix(i)){const n=Math.round(a/i.fix*10)/10;return fmt(n,n%1?1:0)+' × '+fmt(i.fix)+' g'}return amtTxt(i,i.unit==='Stk'?Math.ceil(a-1e-9):roundAmt(i,a))}
 function vEinkauf(){
   const all=planDays(),{days,need}=shopData(),sd=S.set.shopDays||{};
   if(!all.length)return `<div class="card empty"><p class="muted">Plane unter Plan ein paar Tage, dann kannst du sie hier in die Einkaufsliste ziehen.</p><button data-act="go" data-id="plan">Zum Plan</button></div>`;
@@ -544,17 +547,17 @@ function editIng(id){
   const c=i.comp||{};
   dlg.innerHTML=`<form method="dialog" id="ingf"><h2>${id?'Zutat bearbeiten':'Neue Zutat'}</h2>
    <label>Name<input name="name" value="${esc(i.name)}" required></label>
-   <label>Einheit<select name="unit">${Object.keys(UNITS).map(u=>`<option${i.unit===u?' selected':''}>${u}</option>`).join('')}</select></label>
-   <p class="small" style="margin:0">Makros pro 100 g bzw. 100 ml, bei Einheit Stk pro Stück.</p>
+   ${i.unit==='Stk'?'<p class="small warn" style="margin:0">Diese Zutat war bisher pro Stück angelegt. Bitte Makros pro 100 g eintragen und bei Fixmenge das Gewicht eines Stücks.</p>':''}
+   <p class="small" style="margin:0">Makros pro 100 g.</p>
    <div class="grid3"><label>Protein<input name="p" type="number" inputmode="decimal" step="any" value="${i.p??''}"></label><label>KH<input name="k" type="number" inputmode="decimal" step="any" value="${i.k??''}"></label><label>Fett<input name="f" type="number" inputmode="decimal" step="any" value="${i.f??''}"></label></div>
-   <label>Fixmenge (${unitL(i)})<input name="fix" type="number" inputmode="decimal" step="any" value="${i.fix??''}"></label>
+   <label>Fixmenge (g)<input name="fix" type="number" inputmode="decimal" step="any" value="${i.fix??''}"></label>
    <p class="small" style="margin:0">Mengenverhältnis, z. B. Reis: 2,1 ml Wasser pro g</p>
    <div class="grid3"><label>Begleiter<input name="cn" value="${esc(c.name||'')}" placeholder="Wasser"></label><label>Faktor<input name="cf" type="number" inputmode="decimal" step="any" value="${c.factor??''}"></label><label>Einheit<input name="cu" value="${esc(c.unit||'')}" placeholder="ml"></label></div>
    <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" value="cancel" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
   const form=$('#ingf');
   form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;
     const cf=num(F.get('cf'));
-    const d={name,unit:F.get('unit'),p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,fix:num(F.get('fix')),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
+    const d={name,unit:'g',p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,fix:num(F.get('fix')),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
     saveItem('ing',id||uid(),d);dlg.close();render()});
   bindDlg(()=>{const used=Object.values(S.rec).some(r=>(r.items||[]).some(x=>x.ing===id))||[...S.set.breakfast,...S.set.snack].some(x=>x.ing===id);if(used){toast('Wird noch in einem Rezept oder Baustein verwendet');return false}saveItem('ing',id,null);return true});
   dlg.showModal();
@@ -564,8 +567,8 @@ function editRec(id){
   r.meal=mealOf(r);
   if(!r.items.length)r.items=r.meal==='haupt'?[{ing:'',role:'P',amt:null},{ing:'',role:'K',amt:null},{ing:'',role:'fix',amt:null}]:[{ing:'',role:'fix',amt:null},{ing:'',role:'fix',amt:null}];
   const hint=()=>r.meal==='haupt'?'Zutaten für eine Mahlzeit. <b>Protein</b>, <b>Fett</b> und <b>KH</b> rechnet der Plan aus (Zutaten mit Fixmenge bleiben fest). Bei <b>fix</b> trägst du die Menge ein.':'Zutaten für 1 Portion mit festen Mengen.';
-  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${it.role===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${it.role==='fix'?'Menge':'–'}" ${it.role==='fix'?'':'disabled'} aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
-    :`<div class="erow b"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${unitL(S.ing[it.ing])}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`).join('');
+  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${it.role===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${isFix(S.ing[it.ing])?'Anzahl':it.role==='fix'?'g':'–'}" ${it.role==='fix'||isFix(S.ing[it.ing])?'':'disabled'} aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
+    :`<div class="erow b"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${isFix(S.ing[it.ing])?'Anzahl':unitL(S.ing[it.ing])}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`).join('');
   dlg.innerHTML=`<form method="dialog" id="recf"><h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
    <div class="grid2"><label>Name<input name="name" value="${esc(r.name)}" required></label>
    <label>Art<select id="rmeal">${Object.entries({haupt:'Hauptgericht',fruehstueck:'Frühstück',snack:'Snack'}).map(([k,l])=>`<option value="${k}"${r.meal===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
@@ -575,7 +578,7 @@ function editRec(id){
    <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
   const form=$('#recf'),box=$('#rrows');
   $('#rmeal').addEventListener('change',e=>{r.meal=e.target.value;if(r.meal!=='haupt')r.items.forEach(it=>it.role='fix');$('#rhint').innerHTML=hint();box.innerHTML=rowsH()});
-  box.addEventListener('change',ev=>{const e=ev.target,i=e.dataset.ri;if(i==null)return;const it=r.items[Number(i)];it[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;if(e.dataset.k==='role')box.innerHTML=rowsH()});
+  box.addEventListener('change',ev=>{const e=ev.target,i=e.dataset.ri;if(i==null)return;const it=r.items[Number(i)];it[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;if(e.dataset.k==='role'||e.dataset.k==='ing')box.innerHTML=rowsH()});
   box.addEventListener('click',ev=>{const b=ev.target.closest('[data-rdel]');if(!b)return;r.items.splice(Number(b.dataset.rdel),1);box.innerHTML=rowsH()});
   $('#radd').addEventListener('click',()=>{r.items.push({ing:'',role:'fix',amt:null});box.innerHTML=rowsH()});
   form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;

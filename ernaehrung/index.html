@@ -378,8 +378,7 @@ function vRezepte(){
     let body='',head='';
     if(main){
       head=`<div class="small">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>esc(S.ing[it.ing].name)).join(' · ')}</div>`;
-      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const g=grams(it),n=isFix(i)?(num(it.amt)||1):0;const how=it.role==='fix'||isFix(i)?(n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+amtTxt(i,g):'wird berechnet';return `<li><span class="role ${it.role}">${ROLES[it.role]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>
-       <p class="small" style="margin:8px 0 0">Die Mengen rechnet der Plan pro Mahlzeit aus.</p>`;
+      body=`<ul class="list items">${(r.items||[]).filter(it=>S.ing[it.ing]).map(it=>{const i=S.ing[it.ing];const g=grams(it),n=isFix(i)?(num(it.amt)||1):0;const how=it.role==='fix'||isFix(i)?(n&&n!==1?fmt(n,n%1?1:0)+' × ':'')+amtTxt(i,g):'wird berechnet';return `<li><span class="role ${it.role}">${ROLES[it.role]}</span><span class="grow">${esc(i.name)}</span><span class="num small">${how}</span></li>`}).join('')}</ul>`;
     }else{const c=simpleCalc(r),m=c.tot;
       head=`<div class="small">${fmt(m.kcal)} kcal · ${fmt(m.p)} P · ${fmt(m.k)} KH · ${fmt(m.f)} F</div>`;
       const fm=rtab==='fruehstueck'?frameMsg(m):[];
@@ -415,7 +414,6 @@ function vPlan(){
     }else if(kind==='haupt')body=`<p class="small" style="margin:6px 0 0">Ziel dieser Mahlzeit: ${fmt(C.meal.kcal)} kcal · ${fmt(C.meal.p)} P · ${fmt(C.meal.f)} F</p>`;
     return `<div class="card"><label>${label}<select id="slot_${k}" data-f="slot" data-k="${k}"><option value="">– nichts geplant –</option>${opts.map(([id,r])=>`<option value="${esc(id)}"${id===rid?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>${body}</div>`;
   }).join('');
-  h+=`<p class="small" style="text-align:center">Frühstück und Snack zählen mit festen Mengen. Was übrig bleibt, teilt sich gleichmäßig auf Mittag und Abend auf.</p>`;
   return h;
 }
 
@@ -439,8 +437,7 @@ function vEinkauf(){
 function vZutaten(){
   const L=Object.entries(S.ing).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
   return `<div class="card"><h2>Zutaten</h2>${L.length?`<ul class="list">${L.map(([id,i])=>{const b=i.unit==='Stk'?'1 Stk':'100 '+unitL(i);return `<li><span class="grow"><b>${esc(i.name)}</b><br><span class="small">pro ${b}: ${fmt(i.p,1)} P · ${fmt(i.k,1)} KH · ${fmt(i.f,1)} F · ${fmt(kc(i))} kcal${i.fix>0?` · Fixmenge ${fmt(i.fix)} ${unitL(i)}`:''}</span></span><button class="mini ghost" data-act="editing" data-id="${esc(id)}">Bearbeiten</button></li>`}).join('')}</ul>`:`<p class="muted">Noch keine Zutaten.</p><button data-act="seed">Startdaten laden</button>`}
-   <p style="margin:12px 0 0"><button class="ghost" data-act="editing" style="width:100%">+ Zutat anlegen</button></p></div>
-   <p class="small">Nährwerte immer roh bzw. trocken eintragen. Kalorien rechnet das Tool aus den Makros (4/4/9).</p>`;
+   <p style="margin:12px 0 0"><button class="ghost" data-act="editing" style="width:100%">+ Zutat anlegen</button></p></div>`;
 }
 
 function blockEd(key,title){
@@ -454,16 +451,14 @@ function vSetup(){
   return `<div class="card"><h2>Ausgangswerte</h2><div class="grid2">
     <label>Startgewicht (kg)<input type="number" inputmode="decimal" step="0.1" id="s_sw" data-f="set" data-k="startWeight" value="${s.startWeight??''}"></label>
     <label>Ziel<select id="s_goal" data-f="set" data-k="goal">${Object.entries(GOALS).map(([k,l])=>opt(k,l,s.goal||'cut')).join('')}</select></label></div>
-    ${(s.goal||'cut')!=='maint'?`<label style="margin-top:10px">${s.goal==='bulk'?'Überschuss':'Defizit'} (kcal/Tag)<input type="number" inputmode="numeric" id="s_delta" data-f="set" data-k="delta" value="${s.delta??s.deficit??''}"></label>`:'<p class="small">Erhalt: Kalorien = TDEE.</p>'}
-    <p class="small">Sobald Messungen da sind, rechnet das Tool mit dem Ø der letzten 7 Tage statt mit dem Startgewicht.</p></div>
+    ${(s.goal||'cut')!=='maint'?`<label style="margin-top:10px">${s.goal==='bulk'?'Überschuss':'Defizit'} (kcal/Tag)<input type="number" inputmode="numeric" id="s_delta" data-f="set" data-k="delta" value="${s.delta??s.deficit??''}"></label>`:'<p class="small">Erhalt: Kalorien = TDEE.</p>'}</div>
    <div class="card"><h2>Verbrauch (TDEE)</h2>
     <div class="tabs" role="radiogroup">${[['online','Online-Rechner'],['eigen','Aus Gewichtstrend']].map(([v,l])=>`<label><input type="radio" name="src" data-f="set" data-k="tdeeSrc" value="${v}"${src===v?' checked':''}>${l}</label>`).join('')}</div>
     <div style="margin-top:12px">${src==='online'?`<label>TDEE aus dem Online-Rechner (kcal)<input type="number" inputmode="numeric" id="s_on" data-f="set" data-k="tdeeOnline" value="${s.tdeeOnline??''}"></label>`:
       `<label>TDEE aus deinem Gewichtstrend (kcal)<input type="number" inputmode="numeric" id="s_own" data-f="set" data-k="tdeeOwn" value="${s.tdeeOwn??''}"></label><p class="small">Wird gesetzt, wenn du unter Gewicht einen Vorschlag übernimmst. Du kannst ihn hier auch von Hand ändern.</p>`}</div></div>
    <div class="card"><h2>Makro-Split</h2><div class="grid2">
     <label>Protein g/kg<input type="number" inputmode="decimal" step="0.1" id="s_p" data-f="set" data-k="pKg" value="${s.pKg}"></label>
-    <label>Fett g/kg<input type="number" inputmode="decimal" step="0.1" id="s_f" data-f="set" data-k="fKg" value="${s.fKg}"></label></div>
-    <p class="small">Kohlenhydrate bekommen alle restlichen Kalorien. Unter 0,6 g Fett pro kg gibt das Tool einen Hinweis.</p></div>
+    <label>Fett g/kg<input type="number" inputmode="decimal" step="0.1" id="s_f" data-f="set" data-k="fKg" value="${s.fKg}"></label></div></div>
    <div class="card"><h2>Konto & Daten</h2><p class="muted" style="margin-top:0">Angemeldet als ${esc(user?.email)}. Deine Daten liegen in deiner Datenbank und sind auf allen Geräten gleich. Zusätzlich wird jede Nacht automatisch gesichert.</p><div class="row"><button class="ghost" data-act="export">Daten exportieren</button><button class="ghost" data-act="logout">Abmelden</button></div></div>`;
 }
 
@@ -572,12 +567,12 @@ function editRec(id){
   dlg.innerHTML=`<form method="dialog" id="recf"><h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
    <div class="grid2"><label>Name<input name="name" value="${esc(r.name)}" required></label>
    <label>Art<select id="rmeal">${Object.entries({haupt:'Hauptgericht',fruehstueck:'Frühstück',snack:'Snack'}).map(([k,l])=>`<option value="${k}"${r.meal===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
-   <div><div class="small" style="margin-bottom:6px" id="rhint">${hint()}</div><div id="rrows" style="display:grid;gap:6px">${rowsH()}</div>
+   <div><div id="rrows" style="display:grid;gap:6px">${rowsH()}</div>
    <button type="button" class="ghost mini" id="radd" style="margin-top:8px">+ Zutat</button></div>
    <label>Zubereitung<textarea name="notes">${esc(r.notes||'')}</textarea></label>
    <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
   const form=$('#recf'),box=$('#rrows');
-  $('#rmeal').addEventListener('change',e=>{r.meal=e.target.value;if(r.meal!=='haupt')r.items.forEach(it=>it.role='fix');$('#rhint').innerHTML=hint();box.innerHTML=rowsH()});
+  $('#rmeal').addEventListener('change',e=>{r.meal=e.target.value;if(r.meal!=='haupt')r.items.forEach(it=>it.role='fix');box.innerHTML=rowsH()});
   box.addEventListener('change',ev=>{const e=ev.target,i=e.dataset.ri;if(i==null)return;const it=r.items[Number(i)];it[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;if(e.dataset.k==='role'||e.dataset.k==='ing')box.innerHTML=rowsH()});
   box.addEventListener('click',ev=>{const b=ev.target.closest('[data-rdel]');if(!b)return;r.items.splice(Number(b.dataset.rdel),1);box.innerHTML=rowsH()});
   $('#radd').addEventListener('click',()=>{r.items.push({ing:'',role:'fix',amt:null});box.innerHTML=rowsH()});

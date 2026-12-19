@@ -175,7 +175,6 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const ROLES={P:'Protein',K:'KH',F:'Fett',fix:'fix'};
-const EROLES={auto:'auto',fix:'fix'};
 const GOALS={cut:'Cut',maint:'Erhalt',bulk:'Aufbau'};
 const MEALS={haupt:'Hauptgerichte',fruehstueck:'Frühstück',snack:'Snacks'};
 const mealOf=r=>r?.meal||'haupt';
@@ -225,6 +224,7 @@ async function loadAll(){
 }
 function migrate(){
   const has=k=>Object.values(S.rec).some(r=>mealOf(r)===k);let ch=false;
+  Object.entries(S.rec).forEach(([id,r])=>{if(mealOf(r)!=='haupt'||r.v>=2)return;saveItem('rec',id,{...r,v:2,items:(r.items||[]).map(it=>({ing:it.ing,amt:it.role==='fix'?num(it.amt):null}))})});
   [['breakfast','fruehstueck','m_fruehstueck','Mein Frühstück'],['snack','snack','m_snack','Mein Snack']].forEach(([key,meal,id,name])=>{
     const L=(S.set[key]||[]).filter(x=>x.ing);
     if(L.length&&!has(meal))saveItem('rec',id,{name,meal,notes:'',items:L.map(x=>({ing:x.ing,role:'fix',amt:x.amt})),ovP:null});
@@ -263,7 +263,7 @@ function adapt(){
 }
 const kc=m=>4*m.p+4*m.k+9*m.f;
 function pu(ing){if(!ing)return {p:0,k:0,f:0};const b=ing.unit==='Stk'?1:100;return {p:(ing.p||0)/b,k:(ing.k||0)/b,f:(ing.f||0)/b}}
-function roleOf(it){if(it.role==='fix')return 'fix';const i=S.ing[it.ing];if(!i)return 'fix';const e={P:4*(+i.p||0),K:4*(+i.k||0),F:9*(+i.f||0)};const m=Math.max(e.P,e.K,e.F);if(!(m>0))return 'fix';return e.P===m?'P':e.K===m?'K':'F'}
+function roleOf(it){if(num(it.amt)!=null)return 'fix';const i=S.ing[it.ing];if(!i)return 'fix';const e={P:4*(+i.p||0),K:4*(+i.k||0),F:9*(+i.f||0)};const m=Math.max(e.P,e.K,e.F);if(!(m>0))return 'fix';return e.P===m?'P':e.K===m?'K':'F'}
 function addM(a,ing,amt){const u=pu(ing);a.p+=u.p*amt;a.k+=u.k*amt;a.f+=u.f*amt;return a}
 function blockM(list){const m={p:0,k:0,f:0};(list||[]).forEach(r=>{const i=S.ing[r.ing];if(i&&r.amt)addM(m,i,r.amt)});m.kcal=kc(m);return m}
 const isFix=i=>i&&i.fix>0&&i.unit!=='Stk';
@@ -332,7 +332,7 @@ function seed(){
     ['r_b','Lachs-Pasta mit Zitrone',[['lachs','P',1],['pasta','K',1],['brokkoli','fix',150],['frischkaese','fix',50],['oel','F',1]],'Ninja Combi, Combi Meals.\n1. Pasta und Wasser unten, Lachs (gefroren) und Brokkoli mit Öl und Gewürzen oben.\n2. 175 °C, ca. 15 Min.\n3. Frischkäse, Knoblauch und Saft einer halben Zitrone unter die Pasta rühren, Lachs zerpflücken und drübergeben.'],
     ['r_c','Hähnchen-Gnocchi vom Blech',[['haehnchen','P',1],['gnocchi','K',1],['tomaten','fix',100],['mozzarella','fix',60],['oel','F',1]],'Ninja Combi, Combi Crisp.\n1. Gnocchi, Hähnchenwürfel und Tomaten mit Öl, Salz, Oregano und Knoblauch aufs Blech.\n2. Ca. 200 °C, 15–18 Min, einmal durchmischen.\n3. Mozzarella zerrupfen und in den letzten 3 Minuten drübergeben.'],
   ];
-  R.forEach(([id,name,its,notes])=>saveItem('rec',id,{name,notes,items:its.map(([ing,role,amt])=>({ing,role,amt})),ovP:null}));
+  R.forEach(([id,name,its,notes])=>saveItem('rec',id,{name,notes,v:2,items:its.map(([ing,role,amt])=>({ing,amt:role==='fix'?amt:null})),ovP:null}));
   saveItem('rec','f_eier',{name:'Eier-Prep mit Vollkornbrot',meal:'fruehstueck',notes:'15 Eier mit Salz und Pfeffer verquirlen, ins gefettete Combi-Blech geben.\nBake bei ca. 170 °C, 15–20 Min, bis die Mitte fest ist. In 3 Stücke schneiden, das reicht für 3 Tage.',items:[{ing:'ei',role:'fix',amt:5},{ing:'brot',role:'fix',amt:3}],ovP:null});
   saveItem('rec','s_shake',{name:'Clear Whey mit Banane',meal:'snack',notes:'2 Scoops Clear Whey mit Wasser shaken, dazu eine Banane.',items:[{ing:'whey',role:'fix',amt:2},{ing:'banane',role:'fix',amt:1}],ovP:null});
   saveSet();render();toast('Startdaten angelegt');
@@ -559,9 +559,9 @@ function editIng(id){
 function editRec(id){
   const r=id?structuredClone(S.rec[id]):{name:'',notes:'',meal:rtab,items:[],ovP:null};
   r.meal=mealOf(r);
-  if(!r.items.length)r.items=r.meal==='haupt'?[{ing:'',role:'auto',amt:null},{ing:'',role:'auto',amt:null},{ing:'',role:'auto',amt:null}]:[{ing:'',role:'fix',amt:null},{ing:'',role:'fix',amt:null}];
+  if(!r.items.length)r.items=r.meal==='haupt'?[{ing:'',amt:null},{ing:'',amt:null},{ing:'',amt:null}]:[{ing:'',amt:null},{ing:'',amt:null}];
   const hint=()=>r.meal==='haupt'?'Zutaten für eine Mahlzeit. <b>Protein</b>, <b>Fett</b> und <b>KH</b> rechnet der Plan aus (Zutaten mit Fixmenge bleiben fest). Bei <b>fix</b> trägst du die Menge ein.':'Zutaten für 1 Portion mit festen Mengen.';
-  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(EROLES).map(([k,l])=>`<option value="${k}"${(it.role==='fix'?'fix':'auto')===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.role==='fix'?(it.amt??''):''}" placeholder="${it.role!=='fix'?'–':isFix(S.ing[it.ing])?'Anzahl':'g'}" ${it.role==='fix'?'':'disabled'} aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
+  const rowsH=()=>r.items.map((it,i)=>r.meal==='haupt'?`<div class="erow b"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="auto" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`
     :`<div class="erow b"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${isFix(S.ing[it.ing])?'Anzahl':unitL(S.ing[it.ing])}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`).join('');
   dlg.innerHTML=`<form method="dialog" id="recf"><h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
    <div class="grid2"><label>Name<input name="name" value="${esc(r.name)}" required></label>
@@ -571,12 +571,12 @@ function editRec(id){
    <label>Zubereitung<textarea name="notes">${esc(r.notes||'')}</textarea></label>
    <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
   const form=$('#recf'),box=$('#rrows');
-  $('#rmeal').addEventListener('change',e=>{r.meal=e.target.value;if(r.meal!=='haupt')r.items.forEach(it=>it.role='fix');box.innerHTML=rowsH()});
-  box.addEventListener('change',ev=>{const e=ev.target,i=e.dataset.ri;if(i==null)return;const it=r.items[Number(i)];it[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;if(e.dataset.k==='role'||e.dataset.k==='ing')box.innerHTML=rowsH()});
+  $('#rmeal').addEventListener('change',e=>{r.meal=e.target.value;box.innerHTML=rowsH()});
+  box.addEventListener('change',ev=>{const e=ev.target,i=e.dataset.ri;if(i==null)return;const it=r.items[Number(i)];it[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;if(e.dataset.k==='ing')box.innerHTML=rowsH()});
   box.addEventListener('click',ev=>{const b=ev.target.closest('[data-rdel]');if(!b)return;r.items.splice(Number(b.dataset.rdel),1);box.innerHTML=rowsH()});
-  $('#radd').addEventListener('click',()=>{r.items.push({ing:'',role:'fix',amt:null});box.innerHTML=rowsH()});
+  $('#radd').addEventListener('click',()=>{r.items.push({ing:'',amt:null});box.innerHTML=rowsH()});
   form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;
-    const items=r.items.filter(it=>it.ing).map(it=>r.meal==='haupt'?{...it,role:it.role==='fix'?'fix':'auto'}:{...it,role:'fix'});const d={name,meal:r.meal,notes:String(F.get('notes')||''),items,ovP:r.meal==='haupt'?(r.ovP??null):null};
+    const items=r.items.filter(it=>it.ing).map(it=>({ing:it.ing,amt:num(it.amt)}));const d={name,meal:r.meal,v:2,notes:String(F.get('notes')||''),items,ovP:r.meal==='haupt'?(r.ovP??null):null};
     if(r.ovP!=null&&!items.some(it=>roleOf(it)==='P'))d.ovP=null;
     saveItem('rec',id||uid(),d);dlg.close();render()});
   bindDlg(()=>{saveItem('rec',id,null);delete S.set.sel[id];saveSet();return true});

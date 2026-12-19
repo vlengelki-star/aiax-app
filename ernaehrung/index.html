@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AIAX Ernährung</title>
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="AIAX Ernährung">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Michroma&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f2,#0b0b0b);--card:light-dark(#fff,#171717);--ink:light-dark(#0b0b0b,#f1f1f1);--mid:light-dark(#666,#9b9b9b);--line:light-dark(#e1e1e1,#2b2b2b);--in:light-dark(#e6f4e7,#16301a);--inb:light-dark(#9fd3a2,#3c7a41);--acc:#7cc47f;--accd:light-dark(#2f7d34,#8fd492);--warn:light-dark(#b5591a,#f0a060)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3,.big,.euro{font-family:Michroma,Inter,sans-serif;font-weight:400;letter-spacing:0}
+h2{font-size:15px;margin:0 0 10px;text-transform:uppercase}
+h3{font-size:14px;margin:0}
+header{background:#000;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 22px}
+.wrap{max-width:760px;margin:0 auto}
+.logo{height:40px;width:auto;display:block;color:#fff}
+.hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.htag{font-size:13px;color:#aaa}
+.kpi{margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi div{border-top:2px solid #333;padding-top:8px}
+.kpi b{display:block;font-family:Michroma,Inter,sans-serif;font-size:clamp(18px,5.4vw,30px);line-height:1.05}
+.kpi span{font-size:12px;color:#aaa}
+.kpi .main b{color:var(--acc)}
+main{padding:14px 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+.muted{color:var(--mid);font-size:14px}
+.small{font-size:13px;color:var(--mid)}
+.warn{color:var(--warn)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mid)}
+label>input,label>select,label>textarea{margin-top:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--in);border:1px solid var(--inb);border-radius:8px;padding:10px;min-height:44px}
+textarea{min-height:90px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:#000;flex:none}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.mini{min-height:36px;padding:0 10px;font-size:14px}
+button.x{min-height:36px;min-width:36px;padding:0;background:transparent;color:var(--mid);border-color:transparent;font-size:20px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accd);color:var(--accd);background:transparent;border-radius:99px;min-height:32px;padding:0 10px;font-size:13px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#000;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{color:#999;text-decoration:none;text-align:center;font-size:12px;padding:10px 0 12px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav a svg{width:22px;height:22px}
+nav a.on{color:#fff}
+nav a.on svg{color:var(--acc)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .grow{flex:1}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ink)}
+.mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.mac b{display:block;font-family:Michroma,Inter,sans-serif;font-size:18px}
+.mac span{font-size:12px;color:var(--mid)}
+.rec{padding:0;overflow:hidden}
+.rhead{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.rhead .grow{flex:1}
+.step{display:flex;align-items:center;gap:4px}
+.step b{min-width:22px;text-align:center}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.rbody{border-top:1px solid var(--line);padding:12px 16px 16px}
+.items li{align-items:flex-start}
+.role{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mid)}
+.role.P,.role.K,.role.F{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.instr{white-space:pre-wrap;font-size:15px;margin-top:10px}
+.shop h3{margin:14px 0 4px;font-size:12px;color:var(--mid);text-transform:uppercase}
+.shop li.done .grow{text-decoration:line-through;color:var(--mid)}
+#chart{width:100%;height:220px;display:block}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,96vw);max-height:92vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog form{padding:16px;display:grid;gap:12px}
+.dlgbar{display:flex;gap:8px;justify-content:space-between;position:sticky;bottom:0;background:var(--card);padding-top:8px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) 92px 84px 36px;gap:6px;align-items:center}
+.erow.b{grid-template-columns:minmax(0,1fr) 92px 36px}
+.empty{text-align:center;padding:24px 16px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+#toast.on{opacity:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:14px;cursor:pointer}
+.tabs input{width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:420px){.kpi span{font-size:11px}.erow{grid-template-columns:minmax(0,1fr) 78px 72px 32px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hrow"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="logo" role="img" aria-label="AIAX Strength Solutions" viewBox="0 0 593.48 172.631">
+<defs>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 0.375 0 L 174 0 L 174 120 L 0.375 120 Z M 0.375 0 "/>
+</clipPath>
+<clipPath id="clip-1">
+<path clip-rule="nonzero" d="M 422 0 L 592.585938 0 L 592.585938 120 L 422 120 Z M 422 0 "/>
+</clipPath>
+<clipPath id="clip-2">
+<path clip-rule="nonzero" d="M 185 137 L 218 137 L 218 172.261719 L 185 172.261719 Z M 185 137 "/>
+</clipPath>
+</defs>
+<g clip-path="url(#clip-0)">
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 68.738281 0 L 0.375 119.371094 L 31.335938 119.371094 L 44.578125 95.746094 L 129.769531 95.746094 L 143.371094 119.371094 L 173.4375 119.371094 L 106.144531 0 Z M 87.171875 19.328125 L 119.566406 76.421875 L 55.136719 76.421875 Z M 87.171875 19.328125 "/>
+</g>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 188.652344 119.371094 L 216.214844 119.371094 L 216.214844 0 L 188.652344 0 Z M 188.652344 119.371094 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 305.160156 0 L 236.796875 119.371094 L 267.757812 119.371094 L 281 95.746094 L 366.191406 95.746094 L 379.789062 119.371094 L 409.859375 119.371094 L 342.566406 0 Z M 323.59375 19.328125 L 355.988281 76.421875 L 291.558594 76.421875 Z M 323.59375 19.328125 "/>
+<g clip-path="url(#clip-1)">
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 551.78125 0 L 507.578125 45.277344 L 463.550781 0 L 426.863281 0 L 484.847656 58.34375 L 422.746094 119.371094 L 459.972656 119.371094 L 507.578125 71.050781 L 555.003906 119.371094 L 592.589844 119.371094 L 530.128906 57.984375 L 587.9375 0 Z M 551.78125 0 "/>
+</g>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 11.480469 150.796875 L 11.480469 151.144531 C 11.480469 153.273438 11.875 154.414062 12.816406 154.960938 C 14.007812 155.65625 16.585938 155.953125 21.445312 155.953125 C 25.558594 155.953125 28.136719 155.804688 31.65625 155.355469 C 33.59375 155.109375 34.535156 154.761719 35.128906 154.066406 C 35.773438 153.273438 36.121094 152.285156 36.121094 151.242188 C 36.121094 149.308594 35.277344 148.417969 32.945312 147.871094 C 31.65625 147.574219 31.65625 147.574219 22.488281 147.523438 L 17.777344 147.523438 C 10.984375 147.523438 8.058594 146.929688 6.175781 145.242188 C 4.640625 143.855469 3.894531 141.773438 3.894531 138.847656 C 3.894531 135.179688 4.789062 132.15625 6.324219 130.769531 C 8.605469 128.683594 13.660156 127.890625 24.566406 127.890625 C 33.195312 127.890625 36.464844 128.289062 39.242188 129.726562 C 41.574219 130.914062 42.464844 133.097656 42.566406 138.007812 L 35.128906 138.007812 C 35.078125 136.074219 34.632812 135.082031 33.59375 134.585938 C 32.203125 133.941406 29.03125 133.542969 25.363281 133.542969 C 19.113281 133.542969 14.753906 133.941406 13.265625 134.683594 C 12.074219 135.230469 11.480469 136.371094 11.480469 137.90625 C 11.480469 139.34375 11.925781 140.285156 12.867188 140.832031 C 14.007812 141.476562 15.894531 141.671875 21.046875 141.671875 L 26.699219 141.671875 C 36.617188 141.671875 39.640625 142.21875 41.722656 144.449219 C 43.109375 145.886719 43.753906 148.070312 43.753906 151.34375 C 43.753906 154.8125 43.011719 157.191406 41.375 158.777344 C 39.191406 160.859375 34.929688 161.554688 23.773438 161.554688 C 11.875 161.554688 8.160156 161.007812 6.074219 159.027344 C 4.589844 157.636719 3.945312 155.605469 3.945312 152.480469 C 3.945312 152.136719 3.945312 151.441406 3.996094 150.796875 Z M 11.480469 150.796875 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 75.085938 152.730469 C 75.085938 157.042969 74.6875 158.480469 73.25 159.769531 C 71.613281 161.15625 69.234375 161.703125 64.523438 161.703125 C 59.222656 161.703125 56.691406 161.058594 54.957031 159.273438 C 53.816406 158.082031 53.171875 155.753906 53.320312 153.425781 L 53.320312 153.027344 L 53.421875 142.664062 L 48.5625 142.664062 L 48.5625 138.003906 L 53.46875 138.003906 L 53.46875 132.601562 L 60.113281 132.601562 L 60.113281 138.003906 L 74.886719 138.003906 L 74.886719 142.664062 L 60.0625 142.664062 L 59.964844 151.9375 C 59.964844 156.050781 60.808594 156.84375 65.367188 156.84375 C 67.253906 156.84375 68.492188 156.496094 69.136719 155.855469 C 69.730469 155.207031 69.878906 154.515625 69.878906 152.132812 L 69.878906 151.242188 L 75.085938 151.242188 Z M 75.085938 152.730469 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 81.230469 138.007812 L 87.527344 138.007812 L 87.527344 142.914062 C 88.570312 140.433594 89.164062 139.59375 90.355469 138.898438 C 91.890625 138.054688 94.320312 137.558594 97.34375 137.558594 C 102.003906 137.558594 104.929688 138.652344 106.167969 140.832031 C 106.960938 142.21875 107.257812 143.855469 107.257812 146.632812 C 107.257812 146.878906 107.257812 147.476562 107.210938 148.121094 L 101.011719 148.121094 C 101.011719 146.085938 100.914062 145.390625 100.515625 144.550781 C 99.921875 143.410156 98.085938 142.765625 95.359375 142.765625 C 89.859375 142.765625 87.777344 144.597656 87.777344 149.308594 L 87.777344 161.257812 L 81.230469 161.257812 Z M 81.230469 138.007812 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 136.160156 147.027344 C 136.160156 145.691406 136.011719 144.945312 135.566406 144.101562 C 135.21875 143.460938 134.773438 142.964844 134.277344 142.714844 C 133.136719 142.21875 130.90625 141.871094 128.476562 141.871094 C 123.46875 141.871094 122.03125 142.019531 120.644531 142.765625 C 119.402344 143.460938 118.710938 144.894531 118.710938 146.730469 L 118.710938 147.027344 Z M 118.710938 150.894531 C 118.710938 153.472656 119.207031 155.207031 120.097656 156.050781 C 121.089844 156.992188 123.816406 157.390625 128.675781 157.390625 C 134.128906 157.390625 135.863281 156.648438 136.160156 154.019531 L 142.605469 154.019531 C 142.507812 156.546875 141.8125 158.234375 140.375 159.421875 C 138.34375 161.058594 135.070312 161.652344 128.230469 161.652344 C 122.875 161.652344 118.710938 161.207031 116.925781 160.414062 C 113.355469 158.777344 112.015625 155.953125 112.015625 149.753906 C 112.015625 144.75 112.859375 141.921875 114.84375 140.085938 C 116.925781 138.152344 119.949219 137.609375 128.03125 137.609375 C 135.515625 137.609375 138.441406 138.304688 140.425781 140.484375 C 142.0625 142.367188 142.65625 144.648438 142.65625 149.359375 L 142.65625 150.894531 Z M 118.710938 150.894531 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 149.25 138.007812 L 155.644531 138.007812 L 155.644531 143.0625 C 157.128906 138.601562 159.558594 137.410156 166.949219 137.410156 C 172.449219 137.410156 175.425781 138.253906 177.359375 140.386719 C 178.847656 142.070312 179.390625 144.101562 179.390625 147.96875 L 179.390625 161.257812 L 172.847656 161.257812 L 172.847656 148.269531 C 172.847656 143.855469 171.210938 142.714844 164.964844 142.714844 C 158.121094 142.714844 155.792969 144.449219 155.792969 149.507812 L 155.792969 161.257812 L 149.25 161.257812 Z M 149.25 138.007812 "/>
+<g clip-path="url(#clip-2)">
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 193.617188 144.203125 C 192.726562 145.195312 192.378906 146.632812 192.378906 149.308594 C 192.378906 152.53125 192.773438 154.117188 193.816406 155.058594 C 194.460938 155.605469 195.652344 156.050781 196.890625 156.199219 C 197.1875 156.25 201.796875 156.398438 202.59375 156.398438 C 209.828125 156.398438 211.167969 155.308594 211.167969 149.507812 C 211.167969 146.78125 210.96875 145.691406 210.226562 144.550781 C 209.234375 142.964844 207.597656 142.566406 202.441406 142.566406 C 196.691406 142.566406 194.660156 142.914062 193.617188 144.203125 M 217.8125 158.976562 C 217.8125 166.117188 216.917969 168.644531 213.648438 170.476562 C 211.316406 171.769531 207.648438 172.261719 200.507812 172.261719 C 195.402344 172.261719 192.28125 171.816406 190.296875 170.726562 C 187.964844 169.4375 186.578125 167.007812 186.578125 163.984375 L 186.578125 163.785156 L 193.222656 163.785156 L 193.222656 163.984375 C 193.269531 165.273438 193.914062 166.261719 195.203125 166.808594 C 196.34375 167.304688 198.179688 167.503906 201.699219 167.503906 C 210.375 167.503906 211.417969 166.609375 211.417969 158.976562 L 211.417969 156.894531 C 210.820312 158.183594 210.375 158.777344 209.632812 159.421875 C 208.046875 160.8125 205.269531 161.40625 200.609375 161.40625 C 188.5625 161.40625 185.835938 159.175781 185.835938 149.457031 C 185.835938 139.640625 188.414062 137.558594 200.757812 137.558594 C 205.914062 137.558594 208.589844 138.152344 209.929688 139.640625 C 210.574219 140.386719 210.921875 141.128906 211.417969 142.714844 L 211.417969 138.007812 L 217.8125 138.007812 Z M 217.8125 158.976562 "/>
+</g>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 249.589844 152.730469 C 249.589844 157.042969 249.191406 158.480469 247.753906 159.769531 C 246.117188 161.15625 243.738281 161.703125 239.027344 161.703125 C 233.726562 161.703125 231.195312 161.058594 229.460938 159.273438 C 228.320312 158.082031 227.675781 155.753906 227.824219 153.425781 L 227.824219 153.027344 L 227.925781 142.664062 L 223.066406 142.664062 L 223.066406 138.003906 L 227.972656 138.003906 L 227.972656 132.601562 L 234.617188 132.601562 L 234.617188 138.003906 L 249.390625 138.003906 L 249.390625 142.664062 L 234.566406 142.664062 L 234.46875 151.9375 C 234.46875 156.050781 235.308594 156.84375 239.871094 156.84375 C 241.753906 156.84375 242.996094 156.496094 243.640625 155.855469 C 244.234375 155.207031 244.382812 154.515625 244.382812 152.132812 L 244.382812 151.242188 L 249.589844 151.242188 Z M 249.589844 152.730469 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 255.734375 128.089844 L 262.277344 128.089844 L 262.277344 142.417969 C 263.667969 138.648438 266.148438 137.558594 273.234375 137.558594 C 282.703125 137.558594 285.878906 140.136719 285.878906 147.921875 L 285.878906 161.257812 L 279.332031 161.257812 L 279.332031 148.714844 C 279.332031 145.988281 279.035156 144.898438 278.042969 144.054688 C 276.953125 143.164062 274.921875 142.714844 271.648438 142.714844 C 264.511719 142.714844 262.277344 144.253906 262.277344 149.210938 L 262.277344 161.257812 L 255.734375 161.257812 Z M 255.734375 128.089844 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 313.144531 150.796875 L 313.144531 151.144531 C 313.144531 153.273438 313.539062 154.414062 314.484375 154.960938 C 315.671875 155.65625 318.25 155.953125 323.109375 155.953125 C 327.222656 155.953125 329.800781 155.804688 333.320312 155.355469 C 335.253906 155.109375 336.195312 154.761719 336.789062 154.066406 C 337.4375 153.273438 337.78125 152.285156 337.78125 151.242188 C 337.78125 149.308594 336.941406 148.417969 334.609375 147.871094 C 333.320312 147.574219 333.320312 147.574219 324.148438 147.523438 L 319.441406 147.523438 C 312.648438 147.523438 309.722656 146.929688 307.839844 145.242188 C 306.300781 143.855469 305.558594 141.773438 305.558594 138.847656 C 305.558594 135.179688 306.449219 132.15625 307.988281 130.769531 C 310.269531 128.683594 315.324219 127.890625 326.230469 127.890625 C 334.859375 127.890625 338.128906 128.289062 340.90625 129.726562 C 343.234375 130.914062 344.128906 133.097656 344.226562 138.007812 L 336.789062 138.007812 C 336.742188 136.074219 336.296875 135.082031 335.253906 134.585938 C 333.867188 133.941406 330.695312 133.542969 327.023438 133.542969 C 320.777344 133.542969 316.414062 133.941406 314.929688 134.683594 C 313.738281 135.230469 313.144531 136.371094 313.144531 137.90625 C 313.144531 139.34375 313.589844 140.285156 314.53125 140.832031 C 315.671875 141.476562 317.554688 141.671875 322.710938 141.671875 L 328.363281 141.671875 C 338.277344 141.671875 341.304688 142.21875 343.386719 144.449219 C 344.773438 145.886719 345.417969 148.070312 345.417969 151.34375 C 345.417969 154.8125 344.675781 157.191406 343.039062 158.777344 C 340.855469 160.859375 336.59375 161.554688 325.4375 161.554688 C 313.539062 161.554688 309.820312 161.007812 307.738281 159.027344 C 306.253906 157.636719 305.609375 155.605469 305.609375 152.480469 C 305.609375 152.136719 305.609375 151.441406 305.65625 150.796875 Z M 313.144531 150.796875 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 359.695312 144.203125 C 358.753906 145.242188 358.40625 146.78125 358.40625 149.707031 C 358.40625 155.703125 359.695312 156.746094 367.03125 156.746094 C 371.742188 156.746094 373.921875 156.496094 375.0625 155.855469 C 376.597656 154.960938 377.144531 153.375 377.144531 149.855469 C 377.144531 143.605469 375.90625 142.515625 368.71875 142.515625 C 362.917969 142.515625 360.785156 142.914062 359.695312 144.203125 M 381.507812 140.285156 C 383.242188 141.921875 383.789062 144.203125 383.789062 150.050781 C 383.789062 154.167969 382.996094 157.488281 381.707031 158.777344 C 380.863281 159.621094 379.425781 160.414062 378.234375 160.761719 C 376.402344 161.308594 371.789062 161.703125 367.328125 161.703125 C 354.140625 161.703125 351.761719 159.871094 351.761719 149.558594 C 351.761719 144.300781 352.457031 141.722656 354.238281 140.136719 C 355.082031 139.394531 356.421875 138.75 357.761719 138.402344 C 359.496094 137.957031 364.253906 137.558594 367.578125 137.558594 C 375.757812 137.558594 379.328125 138.253906 381.507812 140.285156 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 390.429688 128.089844 L 396.976562 128.089844 L 396.976562 161.257812 L 390.429688 161.257812 Z M 390.429688 128.089844 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 434.652344 161.257812 L 428.257812 161.257812 L 428.257812 156.199219 C 426.769531 160.664062 424.339844 161.851562 416.953125 161.851562 C 411.449219 161.851562 408.476562 161.007812 406.542969 158.878906 C 405.054688 157.191406 404.507812 155.160156 404.507812 151.292969 L 404.507812 138.003906 L 411.054688 138.003906 L 411.054688 150.996094 C 411.054688 155.457031 412.589844 156.546875 418.9375 156.546875 C 425.777344 156.546875 428.105469 154.8125 428.105469 149.753906 L 428.105469 138.003906 L 434.652344 138.003906 Z M 434.652344 161.257812 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 465.984375 152.730469 C 465.984375 157.042969 465.585938 158.480469 464.148438 159.769531 C 462.511719 161.15625 460.132812 161.703125 455.421875 161.703125 C 450.117188 161.703125 447.589844 161.058594 445.855469 159.273438 C 444.714844 158.082031 444.070312 155.753906 444.21875 153.425781 L 444.21875 153.027344 L 444.316406 142.664062 L 439.460938 142.664062 L 439.460938 138.003906 L 444.367188 138.003906 L 444.367188 132.601562 L 451.011719 132.601562 L 451.011719 138.003906 L 465.785156 138.003906 L 465.785156 142.664062 L 450.960938 142.664062 L 450.863281 151.9375 C 450.863281 156.050781 451.703125 156.84375 456.265625 156.84375 C 458.148438 156.84375 459.390625 156.496094 460.035156 155.855469 C 460.628906 155.207031 460.777344 154.515625 460.777344 152.132812 L 460.777344 151.242188 L 465.984375 151.242188 Z M 465.984375 152.730469 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 472.128906 138.007812 L 478.675781 138.007812 L 478.675781 161.257812 L 472.128906 161.257812 Z M 472.128906 128.089844 L 478.675781 128.089844 L 478.675781 133.542969 L 472.128906 133.542969 Z M 472.128906 128.089844 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 493.296875 144.203125 C 492.355469 145.242188 492.007812 146.78125 492.007812 149.707031 C 492.007812 155.703125 493.296875 156.746094 500.636719 156.746094 C 505.34375 156.746094 507.527344 156.496094 508.667969 155.855469 C 510.203125 154.960938 510.75 153.375 510.75 149.855469 C 510.75 143.605469 509.507812 142.515625 502.320312 142.515625 C 496.519531 142.515625 494.390625 142.914062 493.296875 144.203125 M 515.113281 140.285156 C 516.847656 141.921875 517.394531 144.203125 517.394531 150.050781 C 517.394531 154.167969 516.597656 157.488281 515.308594 158.777344 C 514.46875 159.621094 513.027344 160.414062 511.839844 160.761719 C 510.003906 161.308594 505.394531 161.703125 500.933594 161.703125 C 487.746094 161.703125 485.367188 159.871094 485.367188 149.558594 C 485.367188 144.300781 486.058594 141.722656 487.84375 140.136719 C 488.6875 139.394531 490.027344 138.75 491.363281 138.402344 C 493.101562 137.957031 497.859375 137.558594 501.179688 137.558594 C 509.359375 137.558594 512.929688 138.253906 515.113281 140.285156 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 524.035156 138.007812 L 530.429688 138.007812 L 530.429688 143.0625 C 531.917969 138.601562 534.347656 137.410156 541.734375 137.410156 C 547.234375 137.410156 550.210938 138.253906 552.144531 140.386719 C 553.632812 142.070312 554.175781 144.101562 554.175781 147.96875 L 554.175781 161.257812 L 547.632812 161.257812 L 547.632812 148.269531 C 547.632812 143.855469 545.996094 142.714844 539.75 142.714844 C 532.910156 142.714844 530.578125 144.449219 530.578125 149.507812 L 530.578125 161.257812 L 524.035156 161.257812 Z M 524.035156 138.007812 "/>
+<path fill-rule="nonzero" fill="currentColor" fill-opacity="1" d="M 583.871094 144.300781 C 583.871094 142.371094 582.332031 141.921875 575.640625 141.921875 C 569.445312 141.921875 567.660156 142.566406 567.660156 144.699219 C 567.660156 146.683594 568.75 147.027344 575.292969 147.027344 L 578.914062 147.027344 C 584.960938 147.027344 587.292969 147.324219 589.226562 148.417969 C 590.910156 149.359375 591.703125 151.144531 591.703125 153.96875 C 591.703125 158.234375 590.265625 160.167969 586.347656 161.058594 C 584.367188 161.503906 580.746094 161.703125 574.648438 161.703125 C 566.667969 161.703125 563.890625 161.15625 562.15625 159.175781 C 561.015625 157.933594 560.617188 156.546875 560.617188 154.066406 L 560.617188 153.820312 L 567.460938 153.820312 L 567.460938 154.066406 C 567.460938 156.894531 568.847656 157.339844 576.929688 157.339844 C 583.476562 157.339844 585.011719 156.796875 585.011719 154.515625 C 585.011719 152.234375 583.671875 151.6875 577.824219 151.789062 C 575.542969 151.839844 569.988281 151.738281 568.699219 151.6875 C 562.949219 151.292969 560.917969 149.558594 560.917969 145.046875 C 560.917969 141.03125 562.355469 139.097656 566.074219 138.253906 C 568.15625 137.808594 571.425781 137.558594 576.136719 137.558594 C 583.324219 137.558594 586.101562 137.90625 588.183594 139.046875 C 589.820312 139.9375 590.664062 141.722656 590.664062 144.351562 L 590.664062 144.5 L 583.871094 144.5 Z M 583.871094 144.300781 "/>
+</svg>
+<span class="htag" id="htag">Ernährung · Cut</span></div>
+    <div class="kpi" id="kpi">
+      <div class="main"><b>–</b><span>kcal / Tag</span></div>
+      <div><b>–</b><span>Protein g</span></div>
+      <div><b>–</b><span>KH g</span></div>
+      <div><b>–</b><span>Fett g</span></div>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="view"><div class="card empty muted">Daten werden geladen …</div></main>
+<nav id="nav">
+  <a href="#heute" data-t="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Gewicht</a>
+  <a href="#rezepte" data-t="rezepte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>Rezepte</a>
+  <a href="#einkauf" data-t="einkauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7h14l-1.5 12h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Einkauf</a>
+  <a href="#zutaten" data-t="zutaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Zutaten</a>
+  <a href="#setup" data-t="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Setup</a>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>n==null||!isFinite(n)?'–':Number(n).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const num=v=>{if(v==null||v==='')return null;const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:null};
+const ds=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const today=()=>ds(new Date());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const ROLES={P:'Protein',K:'KH',F:'Fett',fix:'fix'};
+const CATS=['Fleisch & Fisch','Kühlregal','Obst & Gemüse','Trocken','Tiefkühl','Vorrat'];
+const UNITS={g:'g',ml:'ml',Stk:'Stk'};
+
+const DEF={startWeight:null,tdeeSrc:'online',tdeeOnline:2862,tdeeOwn:null,deficit:500,pKg:2,fKg:0.8,fMin:0.6,sex:'m',age:null,height:null,act:1.55,breakfast:[],snack:[],sel:{},days:null,checked:{}};
+const S={set:structuredClone(DEF),w:{},ing:{},rec:{}};
+let tab=(location.hash||'#heute').slice(1);if(!['heute','rezepte','einkauf','zutaten','setup'].includes(tab))tab='heute';
+let mode='load',setDirty=false,pendingRender=false;
+
+/* ---------- Speicher (Supabase) ---------- */
+const CFG=window.AIAX_CONFIG||{};
+const sb=window.supabase&&CFG.url&&CFG.key?window.supabase.createClient(CFG.url,CFG.key):null;
+let user=null;
+const LS='aiax-ernaehrung-cache-v1';
+const COLL={w:'weights',ing:'ings',rec:'recs'};
+function cacheSave(){try{localStorage.setItem(LS,JSON.stringify({uid:user?.id,set:S.set,w:S.w,ing:S.ing,rec:S.rec}))}catch(e){}}
+function cacheLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.uid===user?.id){S.set={...DEF,...o.set};S.w=o.w||{};S.ing=o.ing||{};S.rec=o.rec||{};return true}}catch(e){}return false}
+const queue={};let inflight=0;
+function write(coll,id,data){
+  const key=coll+'/'+id,q=queue[key]||Promise.resolve();inflight++;
+  const p=q.then(async()=>{
+    const r=data?await sb.from('docs').upsert({user_id:user.id,coll,id,data:JSON.parse(JSON.stringify(data)),updated_at:new Date().toISOString()},{onConflict:'user_id,coll,id'})
+                :await sb.from('docs').delete().eq('user_id',user.id).eq('coll',coll).eq('id',id);
+    if(r.error)throw r.error;
+  }).catch(e=>{toast('Speichern fehlgeschlagen – Verbindung prüfen')}).finally(()=>{inflight--});
+  queue[key]=p;return p;
+}
+function saveItem(kind,id,data){
+  if(data)S[kind][id]=data;else delete S[kind][id];
+  cacheSave();write(COLL[kind],id,data);
+}
+let setTimer=null;
+function saveSet(){
+  cacheSave();setDirty=true;clearTimeout(setTimer);
+  setTimer=setTimeout(()=>{write('settings','main',S.set).then(()=>{setDirty=false})},600);
+}
+async function loadAll(){
+  const rows=[];let from=0;
+  for(;;){const r=await sb.from('docs').select('coll,id,data').eq('user_id',user.id).range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
+  if(inflight||setDirty)return;
+  const N={w:{},ing:{},rec:{}};let set=null;
+  rows.forEach(x=>{if(x.coll==='settings'&&x.id==='main')set=x.data;else{const k=Object.keys(COLL).find(k=>COLL[k]===x.coll);if(k)N[k][x.id]=x.data}});
+  S.set={...DEF,...(set||{})};S.w=N.w;S.ing=N.ing;S.rec=N.rec;cacheSave();
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),einstellungen:S.set,gewichte:S.w,zutaten:S.ing,rezepte:S.rec},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aiax-ernaehrung-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+
+/* ---------- Rechnen ---------- */
+const weekKey=d=>{const x=pd(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return ds(x)};
+const entries=()=>Object.values(S.w).filter(e=>e&&e.d&&isFinite(e.kg)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+function weeks(){const g={};entries().forEach(e=>{const k=weekKey(e.d);(g[k]=g[k]||[]).push(e.kg)});return Object.keys(g).sort().map(k=>({k,avg:avg(g[k]),n:g[k].length}))}
+function curWeight(){
+  const e=entries();if(!e.length)return S.set.startWeight;
+  const cut=pd(e.at(-1).d);cut.setDate(cut.getDate()-6);
+  return avg(e.filter(x=>pd(x.d)>=cut).map(x=>x.kg));
+}
+function mifflin(){const s=S.set,w=curWeight();if(!w||!s.age||!s.height)return null;return Math.round((10*w+6.25*s.height-5*s.age+(s.sex==='m'?5:-161))*(s.act||1.2))}
+function tdee(){const s=S.set;return s.tdeeSrc==='formel'?mifflin():s.tdeeSrc==='eigen'?s.tdeeOwn:s.tdeeOnline}
+function targets(){
+  const w=curWeight(),t=tdee(),s=S.set;if(!w||!t)return null;
+  const kcal=t-(s.deficit||0),p=s.pKg*w,f=s.fKg*w,k=Math.max(0,(kcal-4*p-9*f)/4);
+  return {kcal,p,k,f,w,fMin:s.fMin*w};
+}
+function adapt(){
+  const W=weeks().filter(x=>x.n>=2);
+  if(W.length<3)return {need:3-W.length};
+  const L=W.slice(-4),xs=L.map(x=>(pd(x.k)-pd(L[0].k))/6048e5),ys=L.map(x=>x.avg);
+  const mx=avg(xs),my=avg(ys);let a=0,b=0;xs.forEach((x,i)=>{a+=(x-mx)*(ys[i]-my);b+=(x-mx)**2});
+  const slope=b?a/b:0,T=targets();if(!T)return null;
+  return {slope,est:Math.round((T.kcal-slope*7700/7)/10)*10,weeks:L.length,pct:slope/my*100};
+}
+const kc=m=>4*m.p+4*m.k+9*m.f;
+function pu(ing){if(!ing)return {p:0,k:0,f:0};const b=ing.unit==='Stk'?1:100;return {p:(ing.p||0)/b,k:(ing.k||0)/b,f:(ing.f||0)/b}}
+function addM(a,ing,amt){const u=pu(ing);a.p+=u.p*amt;a.k+=u.k*amt;a.f+=u.f*amt;return a}
+function blockM(list){const m={p:0,k:0,f:0};(list||[]).forEach(r=>{const i=S.ing[r.ing];if(i&&r.amt)addM(m,i,r.amt)});m.kcal=kc(m);return m}
+function roundAmt(ing,a){if(ing?.unit==='Stk')return Math.round(a*2)/2;return a<50?Math.round(a):Math.round(a/5)*5}
+function solve3(A,b){ // Gauss
+  const n=b.length,M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-9)return null;
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+  return M.map((r,i)=>r[n]/r[i]);
+}
+function calcRecipe(r){
+  const T=targets();if(!T)return null;
+  const fx={p:0,k:0,f:0};[blockM(S.set.breakfast),blockM(S.set.snack)].forEach(m=>{fx.p+=m.p;fx.k+=m.k;fx.f+=m.f});
+  const goal={p:T.p-fx.p,f:T.f-fx.f,kcal:T.kcal-kc(fx)};
+  const items=(r.items||[]).filter(it=>S.ing[it.ing]);
+  const base={p:0,k:0,f:0};items.filter(it=>it.role==='fix').forEach(it=>addM(base,S.ing[it.ing],it.amt||0));
+  const G={};
+  for(const role of ['P','K','F']){const its=items.filter(it=>it.role===role);if(!its.length)continue;
+    const tot=its.reduce((s,it)=>s+(it.amt||0),0);const sh=its.map(it=>tot>0?(it.amt||0)/tot:1/its.length);
+    const v={p:0,k:0,f:0};its.forEach((it,i)=>addM(v,S.ing[it.ing],sh[i]));G[role]={its,sh,v,x:null}}
+  const ov=G.P?num(r.ovP):null;if(ov!=null){G.P.x=ov;G.P.fixed=true}
+  const zero=new Set();
+  for(let iter=0;iter<4;iter++){
+    const known={...base};for(const k in G){const g=G[k];if(g.fixed||zero.has(k)){const x=zero.has(k)?0:g.x;known.p+=g.v.p*x;known.k+=g.v.k*x;known.f+=g.v.f*x}}
+    const U=['P','K','F'].filter(k=>G[k]&&!G[k].fixed&&!zero.has(k));
+    if(!U.length)break;
+    const eq=[];if(U.includes('P'))eq.push('p');if(U.includes('K')||U.includes('F'))eq.push('kcal');if(U.includes('K')&&U.includes('F'))eq.push('f');
+    const coef=(g,e)=>e==='kcal'?kc(g.v):g.v[e];
+    const rhs=e=>e==='kcal'?goal.kcal-kc(known):e==='p'?goal.p-known.p:goal.f-known.f;
+    const A=eq.map(e=>U.map(k=>coef(G[k],e))),b=eq.map(rhs);
+    const x=solve3(A,b);if(!x)break;
+    let neg=null;U.forEach((k,i)=>{G[k].x=x[i];if(x[i]<0&&(neg==null||x[i]<G[neg].x))neg=k});
+    if(neg==null)break;zero.add(neg);G[neg].x=0;
+  }
+  const out=[],tot={p:0,k:0,f:0};
+  items.forEach(it=>{
+    const ing=S.ing[it.ing];let a;
+    if(it.role==='fix')a=it.amt||0;else{const g=G[it.role];const i=g.its.indexOf(it);a=Math.max(0,(g.x||0)*g.sh[i]);a=g.fixed&&g.its.length===1?ov:roundAmt(ing,a)}
+    addM(tot,ing,a);out.push({it,ing,a});
+  });
+  tot.kcal=kc(tot);
+  const day={p:fx.p+tot.p,k:fx.k+tot.k,f:fx.f+tot.f};day.kcal=kc(day);
+  let pack=null;
+  if(G.P&&G.P.its.length===1){const it=G.P.its[0],ing=S.ing[it.ing],o=out.find(o=>o.it===it);
+    if(ing.pack>0&&o){const n=Math.max(1,Math.round(o.a/ing.pack)),s=n*ing.pack;if(Math.abs(s-o.a)/o.a>0.02)pack={s,n,unit:ing.unit}}}
+  return {out,tot,day,T,pack,overridden:ov!=null,zeroK:zero.has('K')};
+}
+
+/* ---------- Startdaten ---------- */
+function seed(){
+  const I=[
+    ['haehnchen','Hähnchenbrust',  'g',23.5,0,1.5,600,'Fleisch & Fisch',false],
+    ['reis','Parboiled-Reis (trocken)','g',7.5,77,0.8,1000,'Trocken',false,{name:'Wasser',factor:2.1,unit:'ml'}],
+    ['brokkoli','TK-Brokkoli',     'g',3,2.7,0.4,1000,'Tiefkühl',false],
+    ['oel','Rapsöl',               'g',0,0,100,null,'Vorrat',true],
+    ['lachs','TK-Wildlachs',       'g',21,0,6,500,'Tiefkühl',false],
+    ['pasta','Pasta (trocken)',    'g',12.5,71,1.5,500,'Trocken',false],
+    ['frischkaese','Frischkäse leicht','g',10,4,5,200,'Kühlregal',false],
+    ['gnocchi','Gnocchi (Kühlregal)','g',4,32,0.3,400,'Kühlregal',false],
+    ['tomaten','Kirschtomaten',    'g',0.9,2.7,0.2,250,'Obst & Gemüse',false],
+    ['mozzarella','Mozzarella light','g',19,1,9,125,'Kühlregal',false],
+    ['ei','Ei (M)',                'Stk',7.5,0.4,6,10,'Kühlregal',false],
+    ['brot','Vollkornbrot (Scheibe)','Stk',3.5,17,1,null,'Trocken',false],
+    ['whey','Clear Whey (Scoop)',  'Stk',20,1,0,null,'Vorrat',true],
+    ['banane','Banane',            'Stk',1.2,23,0.4,null,'Obst & Gemüse',false],
+  ];
+  I.forEach(([id,name,unit,p,k,f,pack,cat,vorrat,comp])=>saveItem('ing',id,{name,unit,p,k,f,pack,cat,vorrat,comp:comp||null}));
+  const R=[
+    ['r_a','Hähnchen, Reis, Brokkoli',[['haehnchen','P',500],['reis','K',150],['brokkoli','fix',400],['oel','fix',15]],'Ninja Combi, Combi Meals.\n1. Reis und Wasser unten ins Combi-Blech.\n2. Hähnchen und Brokkoli mit Öl und Gewürzen (Salz, Pfeffer, Paprika) auf den Rost oben. Optional 2–3 EL Salsa aufs Hähnchen.\n3. 200 °C, 18 Min. Ist der Reis noch feucht, 2–3 Min offen stehen lassen.'],
+    ['r_b','Lachs-Pasta mit Zitrone',[['lachs','P',375],['pasta','K',200],['brokkoli','fix',300],['frischkaese','fix',100],['oel','fix',5]],'Ninja Combi, Combi Meals.\n1. Pasta und Wasser unten, Lachs (gefroren) und Brokkoli mit Öl und Gewürzen oben.\n2. 175 °C, ca. 15 Min.\n3. Frischkäse, Knoblauch und Saft einer halben Zitrone unter die Pasta rühren, Lachs zerpflücken und drübergeben.'],
+    ['r_c','Hähnchen-Gnocchi vom Blech',[['haehnchen','P',500],['gnocchi','K',400],['tomaten','fix',200],['mozzarella','fix',125],['oel','fix',10]],'Ninja Combi, Combi Crisp.\n1. Gnocchi, Hähnchenwürfel und Tomaten mit Öl, Salz, Oregano und Knoblauch aufs Blech.\n2. Ca. 200 °C, 15–18 Min, einmal durchmischen.\n3. Mozzarella zerrupfen und in den letzten 3 Minuten drübergeben.'],
+  ];
+  R.forEach(([id,name,its,notes])=>saveItem('rec',id,{name,notes,items:its.map(([ing,role,amt])=>({ing,role,amt})),ovP:null}));
+  if(!S.set.breakfast.length)S.set.breakfast=[{ing:'ei',amt:5},{ing:'brot',amt:3}];
+  if(!S.set.snack.length)S.set.snack=[{ing:'whey',amt:2},{ing:'banane',amt:1}];
+  saveSet();render();toast('Startdaten angelegt');
+}
+
+/* ---------- Ansichten ---------- */
+const unitL=i=>UNITS[i?.unit]||'g';
+const amtTxt=(ing,a)=>fmt(a,ing?.unit==='Stk'&&a%1?1:0)+' '+unitL(ing);
+function macRow(m,label){return `<div class="mac"><div><b>${fmt(m.kcal)}</b><span>kcal${label||''}</span></div><div><b>${fmt(m.p)}</b><span>Protein</span></div><div><b>${fmt(m.k)}</b><span>KH</span></div><div><b>${fmt(m.f)}</b><span>Fett</span></div></div>`}
+function ingOpts(sel){return '<option value="">Zutat wählen</option>'+Object.entries(S.ing).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id,i])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(i.name)}</option>`).join('')}
+
+function vHeute(){
+  const e=entries(),W=weeks(),T=targets(),cw=curWeight(),A=adapt();
+  const last=e.slice(-6).reverse();
+  const prevW=W.length>1?W.at(-2).avg:null,lastW=W.length?W.at(-1).avg:null;
+  let h=`<div class="card"><h2>Gewicht eintragen</h2>
+   <form id="wform" class="row"><input id="wdate" type="date" value="${today()}" style="flex:1 1 150px" aria-label="Datum"><input id="wkg" type="number" inputmode="decimal" step="0.1" placeholder="kg" style="flex:1 1 90px" aria-label="Gewicht in kg"><button type="submit" style="flex:0 0 auto">Eintragen</button></form>
+   <div class="grid3" style="margin-top:14px">
+    <div><div class="small">Ø letzte 7 Tage</div><div class="euro" style="font-size:clamp(17px,5vw,24px)">${fmt(cw,1)} kg</div></div>
+    <div><div class="small">Ø diese Woche</div><div class="euro" style="font-size:clamp(17px,5vw,24px)">${fmt(lastW,1)}</div></div>
+    <div><div class="small">zur Vorwoche</div><div class="euro" style="font-size:clamp(17px,5vw,24px)">${lastW!=null&&prevW!=null?(lastW-prevW>0?'+':'')+fmt(lastW-prevW,1):'–'}</div></div>
+   </div></div>`;
+  h+=`<div class="card"><h2>Verlauf</h2>${e.length?'<svg id="chart" aria-label="Gewichtsverlauf"></svg><div class="small">Punkte: einzelne Messungen · Linie: Wochenmittel</div>':'<p class="muted">Sobald du Gewichte einträgst, siehst du hier Messungen und Wochenmittel.</p>'}</div>`;
+  if(last.length)h+=`<div class="card"><h2>Letzte Messungen</h2><ul class="list">${last.map(x=>`<li><span class="grow">${pd(x.d).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</span><span class="num">${fmt(x.kg,1)} kg</span><button class="x" data-act="delw" data-id="${esc(x.d)}" aria-label="Messung löschen">×</button></li>`).join('')}</ul></div>`;
+  h+=`<div class="card"><h2>Kalorien anpassen</h2>`;
+  if(!A)h+=`<p class="muted">Erst Startgewicht und TDEE im Setup eintragen.</p>`;
+  else if(A.need)h+=`<p class="muted">Noch ${A.need} Woche${A.need>1?'n':''} mit mindestens 2 Messungen, dann schätzt das Tool deinen echten Verbrauch aus dem Gewichtstrend.</p>`;
+  else{const ok=A.pct<=-0.5&&A.pct>=-1;h+=`<p>Trend der letzten ${A.weeks} Wochen: <b>${A.slope>0?'+':''}${fmt(A.slope,2)} kg/Woche</b> (${fmt(A.pct,1)} % vom Gewicht). ${ok?'Das liegt im Zielbereich von 0,5–1 % pro Woche.':A.pct>-0.5?'<span class="warn">Langsamer als 0,5 % pro Woche.</span>':'<span class="warn">Schneller als 1 % pro Woche.</span>'}</p>
+    <p class="muted">Daraus geschätzter Verbrauch: <b>${fmt(A.est)} kcal</b> (aktuell angesetzt: ${fmt(tdee())} kcal).</p>
+    ${Math.abs(A.est-tdee())>=50?`<button data-act="adopt" data-v="${A.est}">${fmt(A.est)} kcal als TDEE übernehmen</button>`:'<p class="small">Passt, keine Anpassung nötig.</p>'}`}
+  h+=`</div>`;
+  if(T){const b=blockM(S.set.breakfast),s=blockM(S.set.snack),rest={kcal:T.kcal-b.kcal-s.kcal,p:T.p-b.p-s.p,k:T.k-b.k-s.k,f:T.f-b.f-s.f};
+    h+=`<div class="card"><h2>Tagesaufteilung</h2><ul class="list">
+     <li><span class="grow">Frühstück</span><span class="num small">${fmt(b.kcal)} kcal · ${fmt(b.p)} P</span></li>
+     <li><span class="grow">Snack + Shake</span><span class="num small">${fmt(s.kcal)} kcal · ${fmt(s.p)} P</span></li>
+     <li><span class="grow"><b>Mittag + Abend</b><br><span class="small">1 Rezept = beide Mahlzeiten</span></span><span class="num small"><b>${fmt(rest.kcal)} kcal</b> · ${fmt(rest.p)} P · ${fmt(rest.k)} KH · ${fmt(rest.f)} F</span></li></ul>
+     <p class="small" style="margin:8px 0 0">Fett-Minimum ${fmt(T.fMin)} g/Tag (${fmt(S.set.fMin,1)} g/kg).</p></div>`}
+  return h;
+}
+
+function vRezepte(){
+  const R=Object.entries(S.rec).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
+  const T=targets();
+  let h='';
+  if(!T)h+=`<div class="card warn">Trag im Setup Startgewicht und TDEE ein, dann werden die Rezepte auf deine Makros skaliert.</div>`;
+  if(!R.length)return h+`<div class="card empty"><p class="muted">Noch keine Rezepte.</p>${Object.keys(S.ing).length?'':'<button data-act="seed">Startdaten laden</button><p class="small">Legt die Zutaten und Rezepte aus deinem bisherigen Plan an (Nährwerte sind Richtwerte, bitte mit deinen Packungen abgleichen).</p>'}<p><button class="ghost" data-act="editrec">Rezept anlegen</button></p></div>`;
+  h+=`<p class="small" style="margin:0 0 10px">Haken = einmal kochen = Mittag + Abend. Die Mengen gelten für beide Portionen zusammen.</p>`;
+  h+=R.map(([id,r])=>{
+    const c=calcRecipe(r),n=S.set.sel[id]||0;
+    const per=c?{kcal:c.tot.kcal/2,p:c.tot.p/2,k:c.tot.k/2,f:c.tot.f/2}:null;
+    const pItem=c&&c.out.find(o=>o.it.role==='P');
+    return `<div class="card rec"><details data-id="${esc(id)}"${openRec.has(id)?' open':''}><summary class="rhead">
+      <input type="checkbox" data-act="selrec" data-id="${esc(id)}" ${n?'checked':''} aria-label="Für Einkauf auswählen">
+      <div class="grow"><h3>${esc(r.name)}</h3><div class="small">${per?`pro Portion ${fmt(per.kcal)} kcal · ${fmt(per.p)} P · ${fmt(per.k)} KH · ${fmt(per.f)} F`:'–'}</div></div>
+      ${n?`<span class="step"><button type="button" class="mini ghost" data-act="cnt" data-id="${esc(id)}" data-d="-1" aria-label="weniger">−</button><b>${n}×</b><button type="button" class="mini ghost" data-act="cnt" data-id="${esc(id)}" data-d="1" aria-label="mehr">+</button></span>`:''}
+    </summary><div class="rbody">
+    ${c?`<ul class="list items">${c.out.map(o=>`<li><span class="role ${o.it.role}">${ROLES[o.it.role]}</span><span class="grow">${esc(o.ing.name)}${o.ing.comp&&o.ing.comp.factor?`<br><span class="small">+ ${fmt(o.a*o.ing.comp.factor)} ${esc(o.ing.comp.unit||'')} ${esc(o.ing.comp.name||'')}</span>`:''}</span><span class="num"><b>${amtTxt(o.ing,o.a)}</b><br><span class="small">je ${amtTxt(o.ing,o.ing.unit==='Stk'?Math.round(o.a)/2:Math.round(o.a/2))}</span></span></li>`).join('')}</ul>
+     ${pItem?`<div class="row" style="margin-top:10px;align-items:flex-end"><label style="flex:1 1 160px">Protein-Menge selbst festlegen (${unitL(pItem.ing)})<input type="number" inputmode="decimal" id="ov_${esc(id)}" data-f="ov" data-id="${esc(id)}" value="${r.ovP??''}" placeholder="automatisch"></label>
+       ${c.pack&&!c.overridden?`<button type="button" class="chip" data-act="pack" data-id="${esc(id)}" data-v="${c.pack.s}">Packung: ${fmt(c.pack.s)} ${unitL(pItem.ing)} übernehmen</button>`:''}
+       ${c.overridden?`<button type="button" class="chip" data-act="ovclear" data-id="${esc(id)}">Zurück auf automatisch</button>`:''}</div>`:''}
+     <div style="margin-top:12px"><div class="small">Tag gesamt mit diesem Rezept</div>${macRow(c.day)}
+       ${c.day.f<c.T.fMin?`<p class="small warn">Fett liegt unter deinem Minimum von ${fmt(c.T.fMin)} g. Mehr Öl oder eine fettere Zutat einplanen.</p>`:''}
+       ${c.zeroK?`<p class="small warn">Kein Platz für Kohlenhydrate: Protein oder Fett decken schon alle Kalorien.</p>`:''}</div>`:''}
+    ${r.notes?`<div class="instr">${esc(r.notes)}</div>`:''}
+    <p style="margin:12px 0 0"><button class="ghost mini" data-act="editrec" data-id="${esc(id)}">Rezept bearbeiten</button></p>
+    </div></details></div>`}).join('');
+  h+=`<button class="ghost" data-act="editrec" style="width:100%">+ Rezept anlegen</button>`;
+  return h;
+}
+
+function shopData(){
+  const sel=Object.entries(S.set.sel).filter(([id,n])=>n>0&&S.rec[id]);
+  const cooks=sel.reduce((a,[,n])=>a+n,0);
+  const days=S.set.days??cooks;
+  const need={};const add=(ingId,a)=>{if(!S.ing[ingId]||!(a>0))return;need[ingId]=(need[ingId]||0)+a};
+  sel.forEach(([id,n])=>{const c=calcRecipe(S.rec[id]);if(c)c.out.forEach(o=>add(o.it.ing,o.a*n))});
+  [...S.set.breakfast,...S.set.snack].forEach(r=>add(r.ing,(r.amt||0)*days));
+  return {sel,cooks,days,need};
+}
+function shopTxt(id,a){const i=S.ing[id];if(i.pack>0){const n=Math.ceil(a/i.pack-1e-9);return `${n} × ${fmt(i.pack)} ${unitL(i)}`}return amtTxt(i,i.unit==='Stk'?Math.ceil(a):a)}
+function vEinkauf(){
+  const {sel,cooks,days,need}=shopData();
+  if(!sel.length)return `<div class="card empty"><p class="muted">Hak unter Rezepte an, was du als Nächstes kochen willst. Daraus entsteht hier die Einkaufsliste.</p><button data-act="go" data-id="rezepte">Zu den Rezepten</button></div>`;
+  const by={};Object.keys(need).forEach(id=>{const i=S.ing[id];const c=i.vorrat?'Vorrat prüfen':(i.cat||'Sonstiges');(by[c]=by[c]||[]).push(id)});
+  const order=[...CATS.filter(c=>c!=='Vorrat'),'Sonstiges','Vorrat prüfen'].filter(c=>by[c]);
+  const ch=S.set.checked||{};
+  return `<div class="card"><h2>Einkauf</h2><p class="muted" style="margin:0 0 10px">${sel.map(([id,n])=>`${n>1?n+'× ':''}${esc(S.rec[id].name)}`).join(', ')}</p>
+   <label style="max-width:260px">Frühstück und Snack für wie viele Tage?<input type="number" inputmode="numeric" id="days" data-f="days" value="${days}" min="0" step="1"></label>
+   <p class="small">Standard: so viele Tage wie gekocht wird (${cooks}).</p></div>
+   <div class="card shop">${order.map(c=>`<h3>${esc(c)}</h3><ul class="list">${by[c].sort((a,b)=>S.ing[a].name.localeCompare(S.ing[b].name,'de')).map(id=>{const i=S.ing[id],a=need[id];return `<li class="${ch[id]?'done':''}"><input type="checkbox" data-act="chk" data-id="${esc(id)}" ${ch[id]?'checked':''} aria-label="abhaken"><span class="grow">${esc(i.name)}${i.pack>0?`<br><span class="small">benötigt ${amtTxt(i,roundAmt(i,a))}</span>`:''}</span><span class="num"><b>${shopTxt(id,a)}</b></span></li>`}).join('')}</ul>`).join('')}
+   <div class="row" style="margin-top:14px"><button class="ghost" data-act="copyshop">Liste kopieren</button><button class="ghost" data-act="resetshop">Haken zurücksetzen</button></div></div>`;
+}
+
+function vZutaten(){
+  const L=Object.entries(S.ing).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
+  return `<div class="card"><h2>Zutaten</h2>${L.length?`<ul class="list">${L.map(([id,i])=>{const b=i.unit==='Stk'?'1 Stk':'100 '+unitL(i);return `<li><span class="grow"><b>${esc(i.name)}</b><br><span class="small">pro ${b}: ${fmt(i.p,1)} P · ${fmt(i.k,1)} KH · ${fmt(i.f,1)} F · ${fmt(kc(i))} kcal${i.pack?` · Packung ${fmt(i.pack)} ${unitL(i)}`:''}</span></span><button class="mini ghost" data-act="editing" data-id="${esc(id)}">Bearbeiten</button></li>`}).join('')}</ul>`:`<p class="muted">Noch keine Zutaten.</p><button data-act="seed">Startdaten laden</button>`}
+   <p style="margin:12px 0 0"><button class="ghost" data-act="editing" style="width:100%">+ Zutat anlegen</button></p></div>
+   <p class="small">Nährwerte immer roh bzw. trocken eintragen. Kalorien rechnet das Tool aus den Makros (4/4/9).</p>`;
+}
+
+function blockEd(key,title){
+  const rows=S.set[key]||[],m=blockM(rows);
+  return `<div class="card"><h2>${title}</h2>${rows.map((r,i)=>`<div class="erow b" style="margin-bottom:6px"><select data-f="blk" data-b="${key}" data-i="${i}" data-k="ing" aria-label="Zutat">${ingOpts(r.ing)}</select><input type="number" inputmode="decimal" data-f="blk" data-b="${key}" data-i="${i}" data-k="amt" value="${r.amt??''}" placeholder="${unitL(S.ing[r.ing])}" aria-label="Menge"><button class="x" data-act="blkdel" data-b="${key}" data-i="${i}" aria-label="entfernen">×</button></div>`).join('')}
+   <button class="ghost mini" data-act="blkadd" data-b="${key}">+ Zutat</button><div style="margin-top:12px">${macRow(m)}</div></div>`;
+}
+function vSetup(){
+  const s=S.set,src=s.tdeeSrc,mf=mifflin();
+  const opt=(v,l,cur)=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${l}</option>`;
+  return `<div class="card"><h2>Ausgangswerte</h2><div class="grid2">
+    <label>Startgewicht (kg)<input type="number" inputmode="decimal" step="0.1" id="s_sw" data-f="set" data-k="startWeight" value="${s.startWeight??''}"></label>
+    <label>Defizit (kcal/Tag)<input type="number" inputmode="numeric" id="s_def" data-f="set" data-k="deficit" value="${s.deficit??''}"></label></div>
+    <p class="small">Sobald Messungen da sind, rechnet das Tool mit dem Ø der letzten 7 Tage statt mit dem Startgewicht.</p></div>
+   <div class="card"><h2>Verbrauch (TDEE)</h2>
+    <div class="tabs" role="radiogroup">${[['online','Online-Rechner'],['formel','Formel'],['eigen','Aus Gewichtstrend']].map(([v,l])=>`<label><input type="radio" name="src" data-f="set" data-k="tdeeSrc" value="${v}"${src===v?' checked':''}>${l}</label>`).join('')}</div>
+    <div style="margin-top:12px">${src==='online'?`<label>TDEE aus dem Online-Rechner (kcal)<input type="number" inputmode="numeric" id="s_on" data-f="set" data-k="tdeeOnline" value="${s.tdeeOnline??''}"></label>`:
+      src==='formel'?`<div class="grid2"><label>Geschlecht<select data-f="set" data-k="sex" id="s_sex">${opt('m','männlich',s.sex)}${opt('w','weiblich',s.sex)}</select></label><label>Alter<input type="number" inputmode="numeric" id="s_age" data-f="set" data-k="age" value="${s.age??''}"></label><label>Größe (cm)<input type="number" inputmode="numeric" id="s_h" data-f="set" data-k="height" value="${s.height??''}"></label><label>Aktivität<select data-f="set" data-k="act" id="s_act">${opt(1.2,'kaum (1,2)',s.act)}${opt(1.375,'leicht (1,375)',s.act)}${opt(1.55,'mittel (1,55)',s.act)}${opt(1.725,'hoch (1,725)',s.act)}${opt(1.9,'sehr hoch (1,9)',s.act)}</select></label></div><p class="small">Mifflin-St Jeor × Aktivität: <b>${mf?fmt(mf)+' kcal':'Angaben fehlen'}</b></p>`:
+      `<label>TDEE aus deinem Gewichtstrend (kcal)<input type="number" inputmode="numeric" id="s_own" data-f="set" data-k="tdeeOwn" value="${s.tdeeOwn??''}"></label><p class="small">Wird gesetzt, wenn du unter Gewicht einen Vorschlag übernimmst. Du kannst ihn hier auch von Hand ändern.</p>`}</div></div>
+   <div class="card"><h2>Makro-Split</h2><div class="grid3">
+    <label>Protein g/kg<input type="number" inputmode="decimal" step="0.1" id="s_p" data-f="set" data-k="pKg" value="${s.pKg}"></label>
+    <label>Fett g/kg<input type="number" inputmode="decimal" step="0.1" id="s_f" data-f="set" data-k="fKg" value="${s.fKg}"></label>
+    <label>Fett-Minimum g/kg<input type="number" inputmode="decimal" step="0.1" id="s_fm" data-f="set" data-k="fMin" value="${s.fMin}"></label></div>
+    <p class="small">Kohlenhydrate bekommen alle restlichen Kalorien.</p></div>
+   ${blockEd('breakfast','Frühstück (täglich gleich)')}${blockEd('snack','Snack + Shake (täglich gleich)')}
+   <div class="card"><h2>Konto & Daten</h2><p class="muted" style="margin-top:0">Angemeldet als ${esc(user?.email)}. Deine Daten liegen in deiner Datenbank und sind auf allen Geräten gleich. Zusätzlich wird jede Nacht automatisch gesichert.</p><div class="row"><button class="ghost" data-act="export">Daten exportieren</button><button class="ghost" data-act="logout">Abmelden</button></div></div>`;
+}
+
+/* ---------- Diagramm ---------- */
+function drawChart(){
+  const svg=$('#chart');if(!svg)return;const W=svg.clientWidth||320,H=220,e=entries(),wk=weeks();if(!e.length)return;
+  const t0=pd(e[0].d).getTime(),t1=Math.max(pd(e.at(-1).d).getTime(),t0+6*864e5);
+  const ys=e.map(x=>x.kg);let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<2){const m=(hi+lo)/2;lo=m-1;hi=m+1}
+  const pl=40,pr=10,pt=12,pb=26,X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  let s='';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--mid)">${fmt(v,1)}</text>`}
+  const lbl=[e[0].d,e.at(-1).d];lbl.forEach((d,i)=>{s+=`<text x="${i?W-pr:pl}" y="${H-6}" font-size="11" text-anchor="${i?'end':'start'}" fill="var(--mid)">${pd(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</text>`});
+  s+=e.map(x=>`<circle cx="${X(pd(x.d).getTime())}" cy="${Y(x.kg)}" r="3" fill="var(--mid)" opacity=".55"/>`).join('');
+  const pts=wk.map(w=>{let t=pd(w.k).getTime()+3*864e5;t=Math.min(Math.max(t,t0),t1);return [X(t),Y(w.avg)]});
+  if(pts.length>1)s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  s+=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--acc)" stroke="var(--ink)" stroke-width="1.5"/>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+const ro=new ResizeObserver(()=>drawChart());
+
+/* ---------- Render ---------- */
+const openRec=new Set();
+function render(){
+  const a=document.activeElement;
+  if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#view').contains(a)&&a.type!=='checkbox'&&a.type!=='radio'){pendingRender=true;return}
+  pendingRender=false;
+  const T=targets(),k=$('#kpi').children;
+  [[T?.kcal,0],[T?.p,0],[T?.k,0],[T?.f,0]].forEach(([v],i)=>k[i].querySelector('b').textContent=fmt(v));
+  $('#htag').textContent=T?`Ernährung · Cut · ${fmt(T.w,1)} kg`:'Ernährung · Cut';
+  document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));
+  if(mode!=='ready')return;
+  const y=scrollY;
+  $('#view').innerHTML=({heute:vHeute,rezepte:vRezepte,einkauf:vEinkauf,zutaten:vZutaten,setup:vSetup})[tab]();
+  scrollTo(0,y);
+  const c=$('#chart');if(c){ro.disconnect();ro.observe(c);drawChart()}
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render()},0));
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(['heute','rezepte','einkauf','zutaten','setup'].includes(t)){tab=t;scrollTo(0,0);render()}});
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('submit',ev=>{
+  if(ev.target.id==='wform'){ev.preventDefault();const d=$('#wdate').value,kg=num($('#wkg').value);if(!d||!kg||kg<30||kg>300){toast('Bitte gültiges Gewicht eingeben');return}
+    saveItem('w',d,{d,kg});if(S.set.startWeight==null){S.set.startWeight=kg;saveSet()}$('#wkg').value='';$('#wkg').blur();toast(`${fmt(kg,1)} kg gespeichert`);render()}
+});
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.id;
+  if(act==='selrec'){ev.stopPropagation();S.set.sel[id]=b.checked?1:0;if(!b.checked)delete S.set.sel[id];saveSet();render();return}
+  if(act==='cnt'){ev.preventDefault();const n=Math.max(0,(S.set.sel[id]||0)+Number(b.dataset.d));if(n)S.set.sel[id]=n;else delete S.set.sel[id];saveSet();render();return}
+  if(act==='delw'){saveItem('w',id,null);render()}
+  if(act==='adopt'){S.set.tdeeSrc='eigen';S.set.tdeeOwn=Number(b.dataset.v);saveSet();render();toast('TDEE übernommen')}
+  if(act==='seed')seed();
+  if(act==='go')location.hash=id;
+  if(act==='pack'){const r={...S.rec[id],ovP:Number(b.dataset.v)};saveItem('rec',id,r);render()}
+  if(act==='ovclear'){const r={...S.rec[id],ovP:null};saveItem('rec',id,r);render()}
+  if(act==='chk'){S.set.checked={...S.set.checked};if(b.checked)S.set.checked[id]=1;else delete S.set.checked[id];saveSet();render()}
+  if(act==='resetshop'){S.set.checked={};saveSet();render()}
+  if(act==='copyshop'){const {need}=shopData();const t=Object.keys(need).map(i=>`- ${S.ing[i].name}: ${shopTxt(i,need[i])}`).join('\n');navigator.clipboard?.writeText(t).then(()=>toast('Liste kopiert'),()=>toast('Kopieren nicht möglich'))}
+  if(act==='blkadd'){S.set[b.dataset.b]=[...(S.set[b.dataset.b]||[]),{ing:'',amt:null}];saveSet();render()}
+  if(act==='blkdel'){const a=[...S.set[b.dataset.b]];a.splice(Number(b.dataset.i),1);S.set[b.dataset.b]=a;saveSet();render()}
+  if(act==='editrec')editRec(id);
+  if(act==='editing')editIng(id);
+});
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d.tagName==='DETAILS'&&d.dataset.id){d.open?openRec.add(d.dataset.id):openRec.delete(d.dataset.id)}},true);
+document.addEventListener('change',ev=>{
+  const e=ev.target,f=e.dataset.f;if(!f)return;
+  if(f==='set'){const k=e.dataset.k;let v=e.value;if(!['tdeeSrc','sex'].includes(k))v=num(v);if(k==='act')v=Number(e.value);S.set[k]=v;saveSet();e.blur();render()}
+  if(f==='blk'){const a=structuredClone(S.set[e.dataset.b]);const r=a[Number(e.dataset.i)];r[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;S.set[e.dataset.b]=a;saveSet();e.blur();render()}
+  if(f==='ov'){const r={...S.rec[e.dataset.id],ovP:num(e.value)};saveItem('rec',e.dataset.id,r);e.blur();render()}
+  if(f==='days'){const v=num(e.value);S.set.days=v==null?null:Math.max(0,Math.round(v));saveSet();e.blur();render()}
+});
+
+/* ---------- Editoren ---------- */
+const dlg=$('#dlg');
+function editIng(id){
+  const i=id?S.ing[id]:{name:'',unit:'g',p:null,k:null,f:null,pack:null,cat:'Trocken',vorrat:false,comp:null};
+  const c=i.comp||{};
+  dlg.innerHTML=`<form method="dialog" id="ingf"><h2>${id?'Zutat bearbeiten':'Neue Zutat'}</h2>
+   <label>Name<input name="name" value="${esc(i.name)}" required></label>
+   <div class="grid2"><label>Einheit<select name="unit">${Object.keys(UNITS).map(u=>`<option${i.unit===u?' selected':''}>${u}</option>`).join('')}</select></label>
+   <label>Kategorie<select name="cat">${CATS.map(x=>`<option${i.cat===x?' selected':''}>${x}</option>`).join('')}</select></label></div>
+   <p class="small" style="margin:0">Makros pro 100 g bzw. 100 ml, bei Einheit Stk pro Stück.</p>
+   <div class="grid3"><label>Protein<input name="p" type="number" inputmode="decimal" step="any" value="${i.p??''}"></label><label>KH<input name="k" type="number" inputmode="decimal" step="any" value="${i.k??''}"></label><label>Fett<input name="f" type="number" inputmode="decimal" step="any" value="${i.f??''}"></label></div>
+   <div class="grid2"><label>Packungsgröße (in Einheit)<input name="pack" type="number" inputmode="decimal" step="any" value="${i.pack??''}" placeholder="optional"></label>
+   <label class="row" style="align-items:center;margin-top:18px;color:var(--ink)"><input type="checkbox" name="vorrat"${i.vorrat?' checked':''} style="flex:none"> Vorrat (Gewürz, Öl …)</label></div>
+   <p class="small" style="margin:0">Mengenverhältnis, z. B. Reis: 2,1 ml Wasser pro g</p>
+   <div class="grid3"><label>Begleiter<input name="cn" value="${esc(c.name||'')}" placeholder="Wasser"></label><label>Faktor<input name="cf" type="number" inputmode="decimal" step="any" value="${c.factor??''}"></label><label>Einheit<input name="cu" value="${esc(c.unit||'')}" placeholder="ml"></label></div>
+   <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" value="cancel" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
+  const form=$('#ingf');
+  form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;
+    const cf=num(F.get('cf'));
+    const d={name,unit:F.get('unit'),cat:F.get('cat'),p:num(F.get('p'))||0,k:num(F.get('k'))||0,f:num(F.get('f'))||0,pack:num(F.get('pack')),vorrat:!!F.get('vorrat'),comp:cf?{name:String(F.get('cn')||'').trim(),factor:cf,unit:String(F.get('cu')||'').trim()}:null};
+    saveItem('ing',id||uid(),d);dlg.close();render()});
+  bindDlg(()=>{const used=Object.values(S.rec).some(r=>(r.items||[]).some(x=>x.ing===id))||[...S.set.breakfast,...S.set.snack].some(x=>x.ing===id);if(used){toast('Wird noch in einem Rezept oder Baustein verwendet');return false}saveItem('ing',id,null);return true});
+  dlg.showModal();
+}
+function editRec(id){
+  const r=id?structuredClone(S.rec[id]):{name:'',notes:'',items:[],ovP:null};
+  if(!r.items.length)r.items=[{ing:'',role:'P',amt:null},{ing:'',role:'K',amt:null},{ing:'',role:'fix',amt:null}];
+  const rowsH=()=>r.items.map((it,i)=>`<div class="erow"><select data-ri="${i}" data-k="ing" aria-label="Zutat">${ingOpts(it.ing)}</select><select data-ri="${i}" data-k="role" aria-label="Rolle">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${it.role===k?' selected':''}>${l}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" data-ri="${i}" data-k="amt" value="${it.amt??''}" placeholder="${it.role==='fix'?'Menge':'Anteil'}" aria-label="Menge"><button type="button" class="x" data-rdel="${i}" aria-label="entfernen">×</button></div>`).join('');
+  dlg.innerHTML=`<form method="dialog" id="recf"><h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
+   <label>Name<input name="name" value="${esc(r.name)}" required></label>
+   <div><div class="small" style="margin-bottom:6px">Zutaten für 2 Portionen. <b>Protein</b>, <b>KH</b> und <b>Fett</b> werden automatisch skaliert (die Zahl ist nur das Verhältnis, wenn mehrere die gleiche Rolle haben). <b>fix</b> bleibt genau so.</div><div id="rrows" style="display:grid;gap:6px">${rowsH()}</div>
+   <button type="button" class="ghost mini" id="radd" style="margin-top:8px">+ Zutat</button></div>
+   <label>Zubereitung<textarea name="notes">${esc(r.notes||'')}</textarea></label>
+   <div class="dlgbar">${id?`<button type="button" class="ghost" data-del="1">Löschen</button>`:'<span></span>'}<span class="row" style="flex:0 0 auto"><button type="button" class="ghost" data-close="1">Abbrechen</button><button type="submit">Speichern</button></span></div></form>`;
+  const form=$('#recf'),box=$('#rrows');
+  box.addEventListener('change',ev=>{const e=ev.target,i=e.dataset.ri;if(i==null)return;const it=r.items[Number(i)];it[e.dataset.k]=e.dataset.k==='amt'?num(e.value):e.value;if(e.dataset.k==='role')box.innerHTML=rowsH()});
+  box.addEventListener('click',ev=>{const b=ev.target.closest('[data-rdel]');if(!b)return;r.items.splice(Number(b.dataset.rdel),1);box.innerHTML=rowsH()});
+  $('#radd').addEventListener('click',()=>{r.items.push({ing:'',role:'fix',amt:null});box.innerHTML=rowsH()});
+  form.addEventListener('submit',ev=>{ev.preventDefault();const F=new FormData(form);const name=String(F.get('name')||'').trim();if(!name)return;
+    const items=r.items.filter(it=>it.ing);const d={name,notes:String(F.get('notes')||''),items,ovP:r.ovP??null};
+    if(r.ovP!=null&&!items.some(it=>it.role==='P'))d.ovP=null;
+    saveItem('rec',id||uid(),d);dlg.close();render()});
+  bindDlg(()=>{saveItem('rec',id,null);delete S.set.sel[id];saveSet();return true});
+  dlg.showModal();
+}
+function bindDlg(onDel){
+  dlg.querySelector('[data-close]').addEventListener('click',()=>dlg.close());
+  const del=dlg.querySelector('[data-del]');
+  if(del)del.addEventListener('click',()=>{if(del.dataset.sure){if(onDel()){dlg.close();render()}}else{del.dataset.sure=1;del.textContent='Wirklich löschen?';del.style.color='var(--warn)'}});
+}
+
+/* ---------- Start ---------- */
+function vLogin(msg){
+  return `<div class="card" style="max-width:420px;margin:24px auto"><h2>Anmelden</h2>
+   <form id="login" style="display:grid;gap:12px"><label>E-Mail<input id="lmail" type="email" autocomplete="email" required></label>
+   <label>Passwort<input id="lpw" type="password" autocomplete="current-password" minlength="8" required></label>
+   <button type="submit">Anmelden</button><button type="button" class="ghost" data-act="signup">Neues Konto anlegen</button>
+   ${msg?`<p class="small">${esc(msg)}</p>`:''}</form></div>`;
+}
+function showLogin(msg){mode='login';$('#view').innerHTML=vLogin(msg);document.querySelectorAll('nav a').forEach(x=>x.classList.remove('on'))}
+document.addEventListener('submit',async ev=>{
+  if(ev.target.id!=='login')return;ev.preventDefault();
+  const r=await sb.auth.signInWithPassword({email:$('#lmail').value.trim(),password:$('#lpw').value});
+  if(r.error){showLogin('Anmeldung fehlgeschlagen: '+(r.error.message||''));return}
+  start(r.data.user);
+});
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='signup'){const email=$('#lmail').value.trim(),pw=$('#lpw').value;if(!email||pw.length<8){toast('E-Mail und Passwort (min. 8 Zeichen) eingeben');return}
+    const r=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.href.split('#')[0]}});
+    if(r.error)showLogin('Konto konnte nicht angelegt werden: '+(r.error.message||''));
+    else if(r.data.session)start(r.data.user);else showLogin('Fast geschafft: Bestätige den Link in der E-Mail, die gerade gekommen ist, und melde dich dann hier an.')}
+  if(b.dataset.act==='logout'){await sb.auth.signOut();try{localStorage.removeItem(LS)}catch(e){}location.reload()}
+  if(b.dataset.act==='export')exportData();
+});
+async function start(u){
+  user=u;
+  if(cacheLoad()){mode='ready';render()}else{mode='load';$('#view').innerHTML='<div class="card empty muted">Daten werden geladen …</div>'}
+  try{await loadAll();mode='ready';render()}catch(e){if(mode!=='ready')$('#view').innerHTML='<div class="card empty muted">Keine Verbindung zur Datenbank. Bitte später erneut öffnen.</div>';else toast('Offline – zeige gespeicherten Stand')}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user&&mode==='ready')loadAll().then(render).catch(()=>{})});
+async function boot(){
+  render();
+  if(!sb){$('#view').innerHTML='<div class="card empty warn">Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).</div>';return}
+  const {data}=await sb.auth.getSession();
+  if(data.session)start(data.session.user);else showLogin();
+}
+boot();
+}
+</script>
+</body>
+</html>
